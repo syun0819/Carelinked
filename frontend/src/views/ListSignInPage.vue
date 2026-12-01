@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import Header from '../components/Header.vue'
 import { caseRequest } from '../services/casesApi'
 import { onlineMyList, searchProfilesEnabled } from '../constants/myListFeatures'
+import { useListAccountStore } from '../stores/listAccountStore'
 
 const route = useRoute()
 const router = useRouter()
+const listAccount = useListAccountStore()
 const email = ref('')
 const password = ref('')
 const registering = ref(false)
@@ -18,9 +20,10 @@ async function submit() {
   error.value = ''
   busy.value = true
   try {
-    await caseRequest(registering.value ? '/account/register' : '/account/login', {
+    const account = await caseRequest(registering.value ? '/account/register' : '/account/login', {
       method: 'POST', body: { email: email.value, password: password.value },
     })
+    listAccount.setAccount(account)
     const destination = route.query.redirect
     const validDestination = searchProfilesEnabled && typeof destination === 'string'
       && (destination === '/cases' || destination.startsWith('/cases/'))

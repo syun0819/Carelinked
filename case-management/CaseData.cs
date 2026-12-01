@@ -107,6 +107,7 @@ public sealed class SavedFacility
     public string CareType { get; init; } = "";
     public string ContactStatus { get; set; } = "to_contact";
     public string? LatestNote { get; set; }
+    public DateOnly? FollowUpOn { get; set; }
     public int Version { get; set; } = 1;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public List<SavedContact> Contacts { get; } = [];
@@ -118,5 +119,6 @@ public sealed class SavedContact
     public Guid SavedFacilityId { get; init; }
     public string Status { get; init; } = "";
     public string? Note { get; init; }
+    public DateOnly? FollowUpOn { get; init; }
     public DateTime OccurredAt { get; init; } = DateTime.UtcNow;
 }

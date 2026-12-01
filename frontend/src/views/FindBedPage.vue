@@ -13,6 +13,7 @@
       :matching-active="matchingActive"
       :match-weights="matchWeights"
       :match-disabled="activeView === 'map'"
+      :search-map="activeView === 'map'"
 
       @open-match-modal="matchModalOpen = true"
       @clear-match="clearMatching"
@@ -121,7 +122,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { searchFacilities } from '../services/facilitiesApi'
 import { mapFacilityCard } from '../utils/facilityMappers'

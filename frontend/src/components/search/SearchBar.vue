@@ -109,6 +109,10 @@ const props = defineProps({
   matchDisabled: {
     type: Boolean,
     default: false
+  },
+  searchMap: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -184,7 +188,8 @@ async function fetchSuggestions(q) {
 
   try {
     const data = await getSearchAutocomplete(q, {
-      signal: autocompleteController.signal
+      signal: autocompleteController.signal,
+      map: props.searchMap,
     })
     suggestions.value = normalizeSuggestions(data)
     showSuggestions.value = true

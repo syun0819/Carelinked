@@ -4,7 +4,7 @@ import FindBedPage from '../views/FindBedPage.vue'
 import FacilityDetailPage from '../views/FacilityDetailPage.vue'
 import PasswordPage from '../views/PasswordPage.vue'
 import WaitEstimatorPage from '../views/WaitEstimatorPage.vue'
-import { caseRequest } from '../services/casesApi'
+import { useListAccountStore } from '../stores/listAccountStore'
 import { myListEnabled, searchProfilesEnabled } from '../constants/myListFeatures'
 
 const routes = [
@@ -83,7 +83,9 @@ const router = createRouter({
 router.beforeEach(async to => {
   if (!to.meta.requiresListAccount) return
   try {
-    await caseRequest('/account/session')
+    if (!await useListAccountStore().refresh()) {
+      return { name: 'ListSignIn', query: { redirect: to.fullPath } }
+    }
   } catch (error) {
     return {
       name: 'ListSignIn',

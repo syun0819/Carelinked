@@ -1,13 +1,18 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { rememberPendingFacility, saveFacility } from '../services/savedFacilities'
+import { useListAccountStore } from '../stores/listAccountStore'
 
 const props = defineProps({ facility: { type: Object, required: true } })
 const router = useRouter()
+const listAccount = useListAccountStore()
 const saving = ref(false)
 const saved = ref(false)
 const error = ref('')
+watch(() => listAccount.account?.email, (_, previous) => {
+  if (previous) saved.value = false
+})
 
 async function save() {
   const facility = {
@@ -47,7 +52,10 @@ async function save() {
 <style scoped>
 .save-facility { align-self: flex-start; }
 .save-facility-button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--save-facility-min-height, auto);
   background: #fff;
   border: 1px solid #a6bcb1;
   border-radius: .5rem;
@@ -55,7 +63,8 @@ async function save() {
   font: inherit;
   font-size: .9rem;
   font-weight: 650;
-  padding: .5rem .7rem;
+  line-height: var(--save-facility-line-height, inherit);
+  padding: var(--save-facility-padding, .5rem .7rem);
   text-decoration: none;
   cursor: pointer;
 }

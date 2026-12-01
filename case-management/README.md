@@ -20,7 +20,7 @@ npm run dev
 
 Open [My List](http://localhost:5173/my-list) or start at Find Care and select **Save facility**. Create a local account using a test email and a password of at least 10 characters. If Vite selects another port, use the address it prints and append `/my-list`. Vite forwards `/case-api` to the local API on port 5080. SQLite data stays in the project's ignored `case-data` directory and persists across restarts.
 
-Try saving a facility from Find Care, recording a contact note, and signing in from another browser session. From My List, open **Search profiles** to continue the Box Hill, VIC 3128 case with Residential care and a 5 km radius.
+Try saving two facilities from Find Care, adding a follow-up date and contact note, and signing in from another browser session to see the same dates. Filter for facilities that need follow-up or select two or three saved facilities for a side-by-side comparison. To continue the Box Hill, VIC 3128 case with Residential care and a 5 km radius, open the local [Search profiles page](http://localhost:5173/cases) directly.
 
 ## Integration test
 

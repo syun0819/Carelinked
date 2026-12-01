@@ -17,7 +17,7 @@
         <div class="compare-bar-chips">
           <span v-for="item in compareStore.items" :key="item.id" class="compare-chip">
             <span class="chip-name">{{ item.name }}</span>
-            <button class="chip-remove" @click="compareStore.remove(item.id)" aria-label="Remove">×</button>
+            <button class="chip-remove" @click="compareStore.remove(item.id)" :aria-label="`Remove ${item.name} from comparison`">×</button>
           </span>
         </div>
 
@@ -53,11 +53,12 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useCompareStore } from '../stores/compareStore'
 
 const compareStore = useCompareStore()
 const router = useRouter()
+const route = useRoute()
 
 const toastMsg = ref('')
 let toastTimer = null
@@ -76,7 +77,10 @@ watch(() => compareStore.count, (newCount) => {
 })
 
 function goToCompare() {
-  router.push({ path: '/compare', query: { mode: 'results' } })
+  router.push({
+    path: '/compare',
+    query: { mode: 'results', ...(route.name === 'MyList' ? { from: 'my-list' } : {}) },
+  })
 }
 </script>
 

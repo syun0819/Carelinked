@@ -70,11 +70,13 @@
           <span>{{ facility.distance }} km away</span>
         </p>
 
-        <button class="details-btn" @click.stop="goToDetail">
-  <span>View details</span>
-</button>
+        <div class="facility-actions">
+          <SaveFacilityButton v-if="myListEnabled" :key="facility.id" :facility="facility" />
+          <button class="details-btn" type="button" @click.stop="goToDetail">
+            View details
+          </button>
+        </div>
       </div>
-      <SaveFacilityButton v-if="myListEnabled" :key="facility.id" :facility="facility" />
     </div>
   </article>
 </template>
@@ -502,11 +504,23 @@ color: #c9a200;
 }
 
 .facility-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+  display: grid;
+  gap: 8px;
   padding: 12px 0 14px;
+}
+
+.facility-actions {
+  --facility-action-height: 46px;
+  --save-facility-min-height: var(--facility-action-height);
+  --save-facility-padding: 0 .7rem;
+  --save-facility-line-height: 1.2;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.facility-actions > * {
+  min-width: 0;
 }
 
 .distance-line {
@@ -522,11 +536,12 @@ color: #c9a200;
 
 .details-btn {
   margin-left: auto;
+  min-height: var(--facility-action-height);
   border: none;
   background: #557067;
   color: white;
   border-radius: 999px;
-  padding: 10px 28px;
+  padding: 0 clamp(14px, 3vw, 28px);
   font-weight: 600;
   font-size: 15px;
   cursor: pointer;
@@ -574,10 +589,6 @@ color: #c9a200;
     padding-bottom: 18px;
   }
 
-  .facility-footer {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 }
 
 .card-selected {

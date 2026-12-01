@@ -280,9 +280,9 @@ public static class CaseEndpoints
     private static IResult InvalidRequirements() =>
         Results.Problem("Choose an area, a supported care type, a radius from 1 to 100 km and a valid case status.", statusCode: 400);
 
-    internal static bool ValidContactUpdate(string? status, string note) =>
+    internal static bool ValidContactUpdate(string? status, string note, bool requireReplyNote = true) =>
         status is ("to_contact" or "awaiting_reply" or "replied") && note.Length <= 500
-            && (status != "replied" || note.Length > 0);
+            && (!requireReplyNote || status != "replied" || note.Length > 0);
 
     internal static IResult InvalidContactUpdate() =>
         Results.Problem("Choose a contact status and enter a reply summary when marking a facility as replied. Notes may be up to 500 characters.", statusCode: 400);

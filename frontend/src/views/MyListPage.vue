@@ -1,24 +1,89 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Header from '../components/Header.vue'
+import CompareBar from '../components/CompareBar.vue'
 import { caseRequest, contactStatuses } from '../services/casesApi'
 import { savePendingFacility } from '../services/savedFacilities'
-import { onlineMyList, searchProfilesEnabled } from '../constants/myListFeatures'
+import { onlineMyList } from '../constants/myListFeatures'
+import { useListAccountStore } from '../stores/listAccountStore'
+import { useCompareStore } from '../stores/compareStore'
 
 const router = useRouter()
-const account = ref(null)
+const listAccount = useListAccountStore()
+const comparison = useCompareStore()
 const items = ref([])
+const expandedIds = ref(new Set())
 const edit = ref(null)
 const busy = ref(false)
 const loading = ref(true)
 const notice = ref('')
 const error = ref('')
 const pendingFailed = ref(false)
+const filter = ref('all')
+const sort = ref('follow-up')
+const today = ref('')
 const dateFormat = new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short' })
+const followUpFormat = new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeZone: 'UTC' })
+const filters = [
+  { value: 'all', label: 'All' },
+  { value: 'follow-up', label: 'Needs follow-up' },
+  { value: 'replied', label: 'Replied' },
+]
+
+function updateToday() {
+  const now = new Date()
+  const parts = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+  today.value = parts.map(part => String(part).padStart(2, '0')).join('-')
+}
+
+function followUpDate(date) {
+  return followUpFormat.format(new Date(`${date}T00:00:00Z`))
+}
+
+function followUpStatus(date) {
+  if (!date || date > today.value) return ''
+  return date === today.value ? 'Due today' : 'Overdue'
+}
+
+function toggleLabel(item) {
+  return [
+    `${expandedIds.value.has(item.id) ? 'Collapse' : 'Expand'} ${item.name}`,
+    contactStatuses[item.contactStatus],
+    followUpStatus(item.followUpOn),
+  ].filter(Boolean).join(', ')
+}
+
+function needsFollowUp(item) {
+  return Boolean(item.followUpOn) || item.contactStatus !== 'replied'
+}
+
+const visibleItems = computed(() => {
+  const filtered = items.value.filter(item => {
+    if (filter.value === 'follow-up') return needsFollowUp(item)
+    if (filter.value === 'replied') return item.contactStatus === 'replied'
+    return true
+  })
+
+  return filtered.sort((a, b) => {
+    if (sort.value === 'name') return a.name.localeCompare(b.name)
+    if (sort.value === 'follow-up') {
+      const dateA = a.followUpOn ?? ''
+      const dateB = b.followUpOn ?? ''
+      if (dateA && !dateB) return -1
+      if (!dateA && dateB) return 1
+      if (dateA !== dateB) return dateA.localeCompare(dateB)
+      const pendingOrder = Number(needsFollowUp(b)) - Number(needsFollowUp(a))
+      if (pendingOrder) return pendingOrder
+    }
+    return ((Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0)) || a.name.localeCompare(b.name)
+  })
+})
 
 async function showError(failure) {
   if (failure.status === 401) {
+    listAccount.setAccount(null)
+    items.value = []
     await router.replace({ name: 'ListSignIn' })
     return
   }
@@ -30,7 +95,6 @@ async function load() {
   error.value = ''
   pendingFailed.value = false
   try {
-    account.value = await caseRequest('/account/session')
     try {
       if (await savePendingFacility()) notice.value = 'Facility saved to My List.'
     } catch (failure) {
@@ -44,10 +108,23 @@ async function load() {
     loading.value = false
   }
 }
-onMounted(load)
+onMounted(() => {
+  updateToday()
+  window.addEventListener('focus', updateToday)
+  load()
+})
+onBeforeUnmount(() => window.removeEventListener('focus', updateToday))
+
+function toggleFacility(id) {
+  if (expandedIds.value.has(id)) expandedIds.value.delete(id)
+  else expandedIds.value.add(id)
+}
 
 function editContact(item) {
-  edit.value = { id: item.id, status: item.contactStatus, version: item.version, note: '' }
+  edit.value = {
+    id: item.id, status: item.contactStatus, originalStatus: item.contactStatus,
+    version: item.version, note: '', followUpOn: item.followUpOn ?? '',
+  }
 }
 
 async function changeList(action, message) {
@@ -71,48 +148,34 @@ async function changeList(action, message) {
 }
 
 async function saveContact() {
-  const { id, status, note, version } = edit.value
+  const { id, status, note, version, followUpOn } = edit.value
   await changeList(() => caseRequest(`/my-list/${id}`, {
-    method: 'PATCH', body: { status, note, version },
+    method: 'PATCH', body: { status, note, version, followUpOn: followUpOn || null },
   }), 'Contact update saved.')
 }
 
 async function remove(item) {
   if (window.confirm(`Remove ${item.name} and its contact history from My List?`)) {
-    await changeList(() => caseRequest(`/my-list/${item.id}`, { method: 'DELETE' }), 'Facility removed.')
+    await changeList(async () => {
+      await caseRequest(`/my-list/${item.id}`, { method: 'DELETE' })
+      expandedIds.value.delete(item.id)
+    }, 'Facility removed.')
   }
 }
 
-async function signOut() {
-  busy.value = true
-  error.value = ''
-  try {
-    await caseRequest('/account/logout', { method: 'POST' })
-    items.value = []
-    account.value = null
-    await router.replace({ name: 'ListSignIn' })
-  } catch (failure) {
-    await showError(failure)
-  } finally {
-    busy.value = false
-  }
-}
 </script>
 
 <template>
   <Header />
-  <main class="my-list-page">
+  <main class="my-list-page saved-list-page" :class="{ 'has-comparison': comparison.count > 0 }">
     <header class="list-heading">
       <div>
         <h1>My List</h1>
-        <p v-if="account">{{ account.email }}</p>
       </div>
       <div class="list-actions">
         <RouterLink class="list-button primary" to="/find-bed">Find Care</RouterLink>
-        <button v-if="account" class="list-button" type="button" :disabled="busy" @click="signOut">Sign out</button>
       </div>
     </header>
-    <RouterLink v-if="searchProfilesEnabled" class="list-link" :to="{ name: 'CaseManagement' }">Search profiles</RouterLink>
     <p v-if="onlineMyList">Portfolio demo. Use sample contact notes.</p>
     <p v-if="error" class="list-error" role="alert">{{ error }}</p>
     <button v-if="pendingFailed && !loading" class="list-button" type="button" @click="load">Retry saving facility</button>
@@ -122,45 +185,97 @@ async function signOut() {
       <h2 id="saved-facilities-title">Saved facilities</h2>
       <p v-if="!items.length && !error">Your list is empty. Select “Save facility” in Find Care to add one.</p>
 
-      <article v-for="item in items" :key="item.id" class="saved-item">
-        <div class="list-heading">
-          <div>
-            <h3><RouterLink class="list-link" :to="{ name: 'FacilityDetail', params: { id: item.facilityKey } }">{{ item.name }}</RouterLink></h3>
-            <p>{{ [item.address, item.careType].filter(Boolean).join(' · ') }}</p>
-          </div>
-          <span class="list-status">{{ contactStatuses[item.contactStatus] }}</span>
+      <div v-if="items.length" class="saved-list-controls">
+        <div class="list-filters" role="group" aria-label="Filter saved facilities">
+          <button v-for="option in filters" :key="option.value" class="list-button" type="button"
+            :aria-pressed="filter === option.value" @click="filter = option.value">
+            {{ option.label }}
+          </button>
         </div>
-        <p v-if="item.latestNote" class="saved-note">{{ item.latestNote }}</p>
-        <details v-if="item.contacts.length">
-          <summary>Contact history</summary>
-          <ul>
-            <li v-for="entry in item.contacts" :key="entry.id">
-              <time :datetime="entry.occurredAt">{{ dateFormat.format(new Date(entry.occurredAt)) }}</time>
-              · {{ contactStatuses[entry.status] }}<span v-if="entry.note"> · {{ entry.note }}</span>
-            </li>
-          </ul>
-        </details>
-        <form v-if="edit?.id === item.id" class="list-form" @submit.prevent="saveContact">
-          <label>Contact status
-            <select v-model="edit.status">
-              <option v-for="(label, status) in contactStatuses" :key="status" :value="status">{{ label }}</option>
-            </select>
-          </label>
-          <label>Contact note
-            <textarea v-model="edit.note" :required="edit.status === 'replied'" maxlength="500" rows="3" />
-          </label>
-          <div class="list-actions">
-            <button class="list-button primary" :disabled="busy">Save contact update</button>
-            <button class="list-button" type="button" :disabled="busy" @click="edit = null">Cancel</button>
+        <label class="saved-list-sort">Sort by
+          <select v-model="sort">
+            <option value="follow-up">Next follow-up</option>
+            <option value="recent">Recently updated</option>
+            <option value="name">Name</option>
+          </select>
+        </label>
+      </div>
+      <p v-if="items.length && !visibleItems.length">No saved facilities match this filter.</p>
+
+      <article v-for="item in visibleItems" :key="item.id" class="saved-item">
+        <div class="saved-item-heading">
+          <h3><RouterLink class="list-link" :to="{ name: 'FacilityDetail', params: { id: item.facilityKey } }">{{ item.name }}</RouterLink></h3>
+          <button class="saved-item-toggle" type="button" :aria-expanded="expandedIds.has(item.id)"
+            :aria-controls="`saved-details-${item.id}`"
+            :aria-label="toggleLabel(item)"
+            @click="toggleFacility(item.id)">
+            <span class="saved-item-statuses">
+              <span class="list-status">{{ contactStatuses[item.contactStatus] }}</span>
+              <span v-if="followUpStatus(item.followUpOn)" class="follow-up-status"
+                :class="{ overdue: item.followUpOn < today }">{{ followUpStatus(item.followUpOn) }}</span>
+            </span>
+            <svg viewBox="0 0 16 16" class="saved-item-chevron" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <div v-show="expandedIds.has(item.id)" :id="`saved-details-${item.id}`" class="saved-item-details">
+          <p v-if="item.address" class="saved-address">
+            <svg viewBox="0 0 24 24" class="saved-location-icon" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M12 21s7-6.1 7-12A7 7 0 0 0 5 9c0 5.9 7 12 7 12Z" />
+              <circle cx="12" cy="9" r="2.5" />
+            </svg>
+            <span>{{ item.address }}</span>
+          </p>
+          <p v-if="item.careType" class="saved-care-type">{{ item.careType }}</p>
+          <p v-if="item.followUpOn" class="saved-follow-up">
+            Next follow-up <time :datetime="item.followUpOn">{{ followUpDate(item.followUpOn) }}</time>
+          </p>
+          <p v-if="item.latestNote" class="saved-note">{{ item.latestNote }}</p>
+          <details v-if="item.contacts.length">
+            <summary>Contact history</summary>
+            <ul>
+              <li v-for="entry in item.contacts" :key="entry.id">
+                <time :datetime="entry.occurredAt">{{ dateFormat.format(new Date(entry.occurredAt)) }}</time>
+                · {{ contactStatuses[entry.status] }}<span v-if="entry.note"> · {{ entry.note }}</span>
+                <span v-if="entry.followUpOn"> · Follow-up {{ followUpDate(entry.followUpOn) }}</span>
+              </li>
+            </ul>
+          </details>
+          <form v-if="edit?.id === item.id" class="list-form" @submit.prevent="saveContact">
+            <label>Contact status
+              <select v-model="edit.status">
+                <option v-for="(label, status) in contactStatuses" :key="status" :value="status">{{ label }}</option>
+              </select>
+            </label>
+            <label>Contact note
+              <textarea v-model="edit.note" :required="edit.status === 'replied' && edit.status !== edit.originalStatus"
+                maxlength="500" rows="3" />
+            </label>
+            <label>Next follow-up date
+              <input v-model="edit.followUpOn" type="date" />
+            </label>
+            <div class="list-actions">
+              <button class="list-button primary" :disabled="busy">Save contact update</button>
+              <button v-if="edit.followUpOn" class="list-button" type="button" :disabled="busy"
+                @click="edit.followUpOn = ''">Clear date</button>
+              <button class="list-button" type="button" :disabled="busy" @click="edit = null">Cancel</button>
+            </div>
+          </form>
+          <div v-else class="list-actions">
+            <button class="list-button" type="button" :disabled="busy" @click="editContact(item)">Update contact</button>
+            <button class="list-button" type="button" :aria-pressed="comparison.has(item.facilityKey)"
+              :disabled="busy || (comparison.isFull && !comparison.has(item.facilityKey))"
+              @click="comparison.toggle(item.facilityKey, item.name)">
+              {{ comparison.has(item.facilityKey) ? 'Remove from comparison' : 'Add to compare' }}
+            </button>
+            <button class="list-button" type="button" :disabled="busy" @click="remove(item)">Remove</button>
           </div>
-        </form>
-        <div v-else class="list-actions">
-          <button class="list-button" type="button" :disabled="busy" @click="editContact(item)">Update contact</button>
-          <button class="list-button" type="button" :disabled="busy" @click="remove(item)">Remove</button>
         </div>
       </article>
     </section>
   </main>
+  <CompareBar />
 </template>
 
 <style scoped src="./myList.css"></style>

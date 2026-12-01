@@ -33,9 +33,9 @@ internal static class SavedFacilities
         return Results.Ok(items.Select(item => new
         {
             item.Id, item.FacilityKey, item.Name, item.Address, item.CareType,
-            item.ContactStatus, item.LatestNote, item.Version,
+            item.ContactStatus, item.LatestNote, item.FollowUpOn, item.Version, item.UpdatedAt,
             Contacts = item.Contacts.OrderByDescending(contact => contact.OccurredAt)
-                .Select(contact => new { contact.Id, contact.Status, contact.Note, contact.OccurredAt })
+                .Select(contact => new { contact.Id, contact.Status, contact.Note, contact.FollowUpOn, contact.OccurredAt })
         }));
     }
 
@@ -73,25 +73,28 @@ internal static class SavedFacilities
         CaseDatabase db, CancellationToken token)
     {
         var note = input.Note?.Trim() ?? "";
-        if (!CaseEndpoints.ValidContactUpdate(input.Status, note))
-            return CaseEndpoints.InvalidContactUpdate();
-
         var item = await FindOwned(id, user, db, token);
         if (item is null)
             return Missing();
         if (item.Version != input.Version)
             return Results.Problem("This entry changed. Reload your list and try again.", statusCode: 409);
-        if (item.ContactStatus == input.Status && note.Length == 0)
+        if (!CaseEndpoints.ValidContactUpdate(input.Status, note, requireReplyNote: item.ContactStatus != input.Status))
+            return CaseEndpoints.InvalidContactUpdate();
+
+        var followUp = input.IncludesFollowUpOn ? input.FollowUpOn : item.FollowUpOn;
+        if (item.ContactStatus == input.Status && note.Length == 0 && followUp == item.FollowUpOn)
             return Results.NoContent();
 
         item.ContactStatus = input.Status!;
+        item.FollowUpOn = followUp;
         if (note.Length > 0)
             item.LatestNote = note;
         item.UpdatedAt = DateTime.UtcNow;
         item.Version++;
         db.SavedContacts.Add(new SavedContact
         {
-            SavedFacilityId = item.Id, Status = item.ContactStatus, Note = note.Length == 0 ? null : note
+            SavedFacilityId = item.Id, Status = item.ContactStatus, FollowUpOn = followUp,
+            Note = note.Length == 0 ? null : note
         });
         await db.SaveChangesAsync(token);
         return Results.NoContent();
@@ -116,5 +119,20 @@ internal static class SavedFacilities
     private static IResult Missing() => Results.Problem("Saved facility not found.", statusCode: 404);
 
     private sealed record SaveInput(string? FacilityKey, string? Name, string? Address, string? CareType);
-    private sealed record ContactInput(string? Status, string? Note, int Version);
+    private sealed record ContactInput(string? Status, string? Note, int Version)
+    {
+        private DateOnly? followUpOn;
+
+        public DateOnly? FollowUpOn
+        {
+            get => followUpOn;
+            init
+            {
+                followUpOn = value;
+                IncludesFollowUpOn = true;
+            }
+        }
+
+        public bool IncludesFollowUpOn { get; private set; }
+    }
 }

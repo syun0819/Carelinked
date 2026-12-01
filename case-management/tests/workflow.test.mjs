@@ -54,8 +54,14 @@ test('case requirements, shortlist, contact history and persistence', async () =
     assert.equal(savedItems.length, 1)
     const saved = savedItems[0]
     const savedPath = `/my-list/${saved.id}`
-    await request(savedPath, 204, 'PATCH', { status: 'awaiting_reply', note: 'Called reception.', version: saved.version })
-    assert.equal((await request('/my-list'))[0].contacts[0].note, 'Called reception.')
+    const followUpOn = '2027-01-15'
+    await request(savedPath, 204, 'PATCH', { status: 'awaiting_reply', note: 'Called reception.', version: saved.version, followUpOn })
+    const scheduled = (await request('/my-list'))[0]
+    assert.equal(scheduled.followUpOn, followUpOn)
+    assert.equal(scheduled.contacts[0].followUpOn, followUpOn)
+    assert.equal(scheduled.contacts[0].note, 'Called reception.')
+    await request(savedPath, 204, 'PATCH', { status: 'awaiting_reply', version: scheduled.version })
+    assert.equal((await request('/my-list'))[0].followUpOn, followUpOn)
     const secondaryAccount = { email: 'another@example.test', password: 'another-example-password' }
     await request('/account/register', 200, 'POST', secondaryAccount, '')
     const secondCookie = cookie
@@ -133,7 +139,13 @@ test('case requirements, shortlist, contact history and persistence', async () =
     server = await startApi(configuration)
     await request('/account/login', 401, 'POST', { ...primaryAccount, password: 'incorrect-password' }, '')
     await request('/account/login', 200, 'POST', primaryAccount, '')
-    assert.equal((await request('/my-list'))[0].contacts[0].note, 'Called reception.')
+    const savedAfterRestart = (await request('/my-list'))[0]
+    assert.equal(savedAfterRestart.contacts[0].note, 'Called reception.')
+    assert.equal(savedAfterRestart.followUpOn, followUpOn)
+    await request(savedPath, 204, 'PATCH', { status: 'awaiting_reply', version: savedAfterRestart.version, followUpOn: null })
+    const cleared = (await request('/my-list'))[0]
+    assert.equal(cleared.followUpOn, null)
+    assert.equal(cleared.contacts[1].followUpOn, followUpOn)
     const persisted = await request(path)
     assert.equal(persisted.status, 'closed')
     assert.equal(persisted.facilities[0].latestNote, 'No available places.')

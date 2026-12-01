@@ -9,7 +9,7 @@
       <div class="compare-header-actions">
         <button class="action-btn-outline" @click="$emit('go-back')">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          Back to search
+          {{ backLabel }}
         </button>
         <button class="action-btn-outline" @click="$emit('clear-all')">Clear all</button>
       </div>
@@ -487,7 +487,8 @@ import { ref, computed } from 'vue'
 const props = defineProps({
   facilities: { type: Array, required: true },
   slots: { type: Array, required: true },
-  isFull: { type: Boolean, required: true }
+  isFull: { type: Boolean, required: true },
+  backLabel: { type: String, default: 'Back to search' },
 })
 defineEmits(['remove-facility', 'go-back', 'clear-all', 'go-to-detail', 'add-from-add-panel', 'slot-search'])
 

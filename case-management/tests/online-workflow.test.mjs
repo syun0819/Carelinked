@@ -51,19 +51,26 @@ test('online My List persists across sessions, owners and API restarts', { skip:
     const list = await request(listPath, 200, { cookie: deviceOne })
     assert.equal(list.body.length, 1)
     const itemPath = `${listPath}/${list.body[0].id}`
+    const followUpOn = '2027-01-15'
     await request(itemPath, 204, {
-      method: 'PATCH', body: { status: 'replied', note: 'Example reply.', version: list.body[0].version }, cookie: deviceOne,
+      method: 'PATCH', body: { status: 'replied', note: 'Example reply.', version: list.body[0].version, followUpOn }, cookie: deviceOne,
     })
     const deviceTwo = await signIn('login', first)
     const otherAccount = await signIn('register', second)
     assert.deepEqual((await request(listPath, 200, { cookie: otherAccount })).body, [])
     await request(itemPath, 404, { method: 'DELETE', cookie: otherAccount })
     assert.equal((await request(listPath, 200, { cookie: deviceTwo })).body[0].latestNote, 'Example reply.')
+    assert.equal((await request(listPath, 200, { cookie: deviceTwo })).body[0].followUpOn, followUpOn)
 
     await server.stop()
     server = await startApi(configuration)
     const persisted = await request(listPath, 200, { cookie: deviceOne })
     assert.equal(persisted.body[0].contacts[0].note, 'Example reply.')
+    assert.equal(persisted.body[0].contacts[0].followUpOn, followUpOn)
+    await request(itemPath, 204, {
+      method: 'PATCH', body: { status: 'replied', version: persisted.body[0].version, followUpOn: null }, cookie: deviceTwo,
+    })
+    assert.equal((await request(listPath, 200, { cookie: deviceOne })).body[0].followUpOn, null)
   } finally {
     await server.stop()
   }

@@ -25,7 +25,9 @@ async function request(path, params = {}, options = {}) {
     } catch {
       detail = ''
     }
-    throw new Error(`API request failed: ${res.status}${detail}`)
+    const error = new Error(`API request failed: ${res.status}${detail}`)
+    error.status = res.status
+    throw error
   }
   return res.json()
 }
@@ -35,7 +37,7 @@ export function searchFacilities(params = {}) {
 }
 
 export function getSearchAutocomplete(q, options = {}) {
-  return request('/api/v1/search/autocomplete', { q }, options)
+  return request('/api/v1/search/autocomplete', { q, view: options.map ? 'map' : undefined }, options)
 }
 
 export function getAutocomplete(q) {
@@ -46,16 +48,16 @@ export async function getRecommendedFacilities(params = {}) {
   return request('/api/v1/facilities/recommended', params)
 }
 
-export function getMapFacilities(params = {}) {
-  return request('/api/v1/facilities/map', params)
+export function getMapFacilities(params = {}, options) {
+  return request('/api/v1/facilities/map', params, options)
 }
 
-export function getFacilityDetail(facilityId) {
-  return request(`/api/v1/facilities/${facilityId}`)
+export function getFacilityDetail(facilityId, options) {
+  return request(`/api/v1/facilities/${encodeURIComponent(facilityId)}`, {}, options)
 }
 
-export function getSimilarFacilities(facilityId, limit = 4) {
-  return request(`/api/v1/facilities/${facilityId}/similar`, { limit })
+export function getSimilarFacilities(facilityId, limit = 4, options) {
+  return request(`/api/v1/facilities/${encodeURIComponent(facilityId)}/similar`, { limit }, options)
 }
 
 export function estimateWaitTime(body) {

@@ -178,7 +178,7 @@
           </div>
         </aside>
 
-        <div v-if="!fromCase" class="similar-section">
+        <div v-if="similarFacilities.length" class="similar-section">
           <h2 class="similar-title">Similar Facilities Nearby</h2>
           <div class="similar-grid">
             <FacilityCard
@@ -196,8 +196,9 @@
       <p class="loading-text">Loading facility details...</p>
     </div>
 
-    <div v-else class="detail-container">
-      <p class="not-found-text" role="alert">{{ fromCase && error ? error : 'Facility not found.' }}</p>
+    <div v-else class="detail-container loading-container">
+      <p class="load-error" role="alert">{{ error }}</p>
+      <button class="sidebar-btn" type="button" @click="fetchFacilityDetail">Retry</button>
       <button v-if="fromCase" class="breadcrumb-link" @click="goBack">Back to case</button>
     </div>
 
@@ -208,7 +209,7 @@
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
-import { onMounted, onBeforeUnmount, ref, computed, nextTick } from 'vue'
+import { onBeforeUnmount, ref, computed, nextTick, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -234,13 +235,14 @@ const fromCase = computed(() => route.meta.caseCatalog === true)
 
 const facility = ref(null)
 const similarFacilities = ref([])
-const loading = ref(false)
+const loading = ref(true)
 const error = ref('')
 const activeSection = ref('summary')
 
 const mapEl = ref(null)
 let map = null
-let marker = null
+let requestController = null
+const requestTimeoutMs = 10000
 
 const hasCoordinates = computed(() => {
   return (
@@ -285,7 +287,7 @@ function initMap() {
     attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map)
 
-  marker = L.marker([facility.value.latitude, facility.value.longitude]).addTo(map)
+  const marker = L.marker([facility.value.latitude, facility.value.longitude]).addTo(map)
 
   marker.bindPopup(`
     <div>
@@ -302,42 +304,81 @@ function initMap() {
 }
 
 async function fetchFacilityDetail() {
+  const id = route.params.id
+  if (!id) return
+
+  requestController?.abort()
+  const controller = new AbortController()
+  requestController = controller
+  const useCaseCatalog = fromCase.value
+  let timedOut = false
+  const timeout = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, requestTimeoutMs)
+
+  removeMap()
+  facility.value = null
+  similarFacilities.value = []
+  activeSection.value = 'summary'
   loading.value = true
   error.value = ''
 
   try {
-    const id = route.params.id
-    const detailData = fromCase.value
-      ? await caseRequest(`/facilities/${encodeURIComponent(id)}`)
-      : await getFacilityDetail(id)
+    const detailData = useCaseCatalog
+      ? await caseRequest(`/facilities/${encodeURIComponent(id)}`, { signal: controller.signal })
+      : await getFacilityDetail(id, { signal: controller.signal })
+    if (requestController !== controller) return
     facility.value = mapFacilityDetail(detailData)
 
-    if (fromCase.value) {
-      facility.value.totalBeds = detailData.residential_places
-    } else {
-      const similarData = await getSimilarFacilities(id, 2)
-      similarFacilities.value = (similarData.results || []).map(mapFacilityCard)
-    }
-
-    await nextTick()
-    initMap()
+    if (useCaseCatalog) facility.value.totalBeds = detailData.residential_places
   } catch (err) {
-    console.error(err)
-    error.value = fromCase.value ? err.message : 'Failed to load facility details.'
+    if (requestController !== controller) return
+    if (err.status === 404) {
+      error.value = 'Facility not found.'
+    } else if (timedOut) {
+      error.value = 'Facility details took too long to load.'
+    } else {
+      error.value = 'Could not load facility details.'
+    }
+    return
   } finally {
-    loading.value = false
+    clearTimeout(timeout)
+    if (requestController === controller) loading.value = false
+  }
+
+  await nextTick()
+  if (controller.signal.aborted) return
+  initMap()
+
+  if (!useCaseCatalog) {
+    const similarTimeout = setTimeout(() => controller.abort(), requestTimeoutMs)
+    try {
+      const similar = await getSimilarFacilities(id, 2, { signal: controller.signal })
+      if (!controller.signal.aborted) {
+        similarFacilities.value = (similar.results || []).map(mapFacilityCard)
+      }
+    } catch {
+      // The optional recommendations can be omitted if their request fails.
+    } finally {
+      clearTimeout(similarTimeout)
+    }
   }
 }
 
-onMounted(() => {
-  fetchFacilityDetail()
-})
-
-onBeforeUnmount(() => {
+function removeMap() {
   if (map) {
     map.remove()
     map = null
   }
+}
+
+watch([() => route.params.id, fromCase], fetchFacilityDetail, { immediate: true })
+onBeforeUnmount(() => {
+  const controller = requestController
+  requestController = null
+  controller?.abort()
+  removeMap()
 })
 
 const goBack = () => {
@@ -847,10 +888,10 @@ const addToCompare = () => {
   color: #7f8d87;
 }
 
-.not-found-text {
+.load-error {
   font-size: 15px;
   color: #7f8d87;
-  padding: 60px 0;
+  margin: 0;
   text-align: center;
 }
 

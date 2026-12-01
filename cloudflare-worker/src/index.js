@@ -32,7 +32,7 @@ function toNumber(value, fallback = null) {
   return Number.isFinite(number) ? number : fallback
 }
 
-function haversineDistance(lat1, lon1, lat2, lon2) {
+export function haversineDistance(lat1, lon1, lat2, lon2) {
   const toRad = degrees => degrees * Math.PI / 180
   const earthKm = 6371
   const dLat = toRad(lat2 - lat1)
@@ -52,7 +52,7 @@ function withDistance(items, lat, lng) {
   }))
 }
 
-function searchFacilities(url) {
+function searchFacilities(url, catalogue = facilities, pageSize = 20, maxPageSize = 100) {
   const keyword = url.searchParams.get('keyword')
   const suburb = url.searchParams.get('suburb')
   const postcode = url.searchParams.get('postcode')
@@ -64,10 +64,10 @@ function searchFacilities(url) {
   const userLat = toNumber(url.searchParams.get('user_lat'))
   const userLng = toNumber(url.searchParams.get('user_lng'))
   const sortBy = url.searchParams.get('sort_by') || 'name'
-  const limit = Math.min(toNumber(url.searchParams.get('limit'), 20), 100)
+  const limit = Math.min(toNumber(url.searchParams.get('limit'), pageSize), maxPageSize)
   const offset = toNumber(url.searchParams.get('offset'), 0)
 
-  let results = [...facilities]
+  let results = [...catalogue]
 
   if (keyword) {
     results = results.filter(item =>
@@ -106,8 +106,8 @@ function searchFacilities(url) {
   }
 }
 
-function mapFacilities(url) {
-  const response = searchFacilities(new URL(url))
+export function mapFacilities(url, catalogue = facilities, pageSize = 20, maxPageSize = 100) {
+  const response = searchFacilities(url, catalogue, pageSize, maxPageSize)
   return {
     total: response.total,
     results: response.results.map(item => ({
@@ -142,11 +142,11 @@ function recommendedFacilities(url) {
   return { total: results.length, results }
 }
 
-function getSimilar(id, url) {
+export function getSimilar(id, url, catalogue = facilities) {
   const limit = Math.min(toNumber(url.searchParams.get('limit'), 4), 20)
-  const target = facilities.find(item => item.id === id)
+  const target = catalogue.find(item => item.id === id)
   if (!target) return null
-  const results = facilities
+  const results = catalogue
     .filter(item => item.id !== id)
     .map(item => ({
       ...item,
@@ -163,10 +163,10 @@ function getSimilar(id, url) {
   return { total: results.length, results }
 }
 
-function autocomplete(url) {
+export function autocomplete(url, catalogue = facilities) {
   const q = String(url.searchParams.get('q') || '').trim()
   if (q.length < 2) return { facilities: [], suburbs: [], postcodes: [] }
-  const matches = facilities.filter(item =>
+  const matches = catalogue.filter(item =>
     includesText(item.service_name, q) ||
     includesText(item.physical_suburb, q) ||
     includesText(item.physical_post_code, q)

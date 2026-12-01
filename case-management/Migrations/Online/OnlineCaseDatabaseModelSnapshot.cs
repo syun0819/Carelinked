@@ -54,6 +54,9 @@ namespace Carelinked.Cases.Migrations.Online
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("FollowUpOn")
+                        .HasColumnType("date");
+
                     b.Property<string>("Note")
                         .HasColumnType("text");
 
@@ -95,6 +98,9 @@ namespace Carelinked.Cases.Migrations.Online
                     b.Property<string>("FacilityKey")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateOnly?>("FollowUpOn")
+                        .HasColumnType("date");
 
                     b.Property<string>("LatestNote")
                         .HasColumnType("text");

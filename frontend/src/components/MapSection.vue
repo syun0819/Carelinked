@@ -60,17 +60,18 @@
 
     <div v-if="loading" class="map-state">Loading map...</div>
     <div v-else-if="error" class="map-state error">{{ error }}</div>
+    <p v-if="overlayNotice" class="overlay-notice" role="status">{{ overlayNotice }}</p>
     <div v-show="!loading && !error" class="map-wrapper">
       <div
-        v-if="!loading && !error && markers.length === 0 && hasSearched"
+        v-if="!loading && !error && visibleCount === 0 && hasSearched"
         class="map-no-results"
       >
-        No facilities found. Try adjusting filters.
+        No matching facilities in this map view.
       </div>
       <div ref="mapEl" class="map-container"></div>
 
       <div
-        v-if="activeOverlay === 'crime'"
+        v-if="activeOverlay === 'crime' && crimeYears.length"
         class="crime-year-control"
         @click.stop
         @mousedown.stop
@@ -87,15 +88,12 @@
           <option v-for="year in crimeYears" :key="year" :value="year">
             {{ year }}
           </option>
-          <option v-if="crimeYears.length === 0" value="">
-            Loading
-          </option>
         </select>
       </div>
 
       <div class="map-legends-container">
         <!-- Overlay-specific legend -->
-        <div v-if="activeOverlay === 'environmental'" class="map-legend choropleth-legend" aria-label="Bushfire legend">
+        <div v-if="activeOverlay === 'environmental' && !overlayNotice" class="map-legend choropleth-legend" aria-label="Bushfire legend">
           <div class="legend-title">Bushfire Activity (2016 - 2025)</div>
           <div class="legend-item">
             <span class="legend-dot" style="background:#9d0208"></span>
@@ -131,7 +129,7 @@
           </div>
         </div>
 
-        <div v-else-if="activeOverlay === 'demand'" class="map-legend choropleth-legend" aria-label="Demand legend">
+        <div v-else-if="activeOverlay === 'demand' && !overlayNotice" class="map-legend choropleth-legend" aria-label="Demand legend">
           <div class="legend-title">Supply / Demand Ratio</div>
           <div class="legend-item">
             <span class="legend-dot" style="background:#1a7a4a"></span>
@@ -159,7 +157,7 @@
           </div>
         </div>
 
-        <div v-else-if="activeOverlay === 'crime'" class="map-legend choropleth-legend" aria-label="Crime rate legend">
+        <div v-else-if="activeOverlay === 'crime' && !overlayNotice" class="map-legend choropleth-legend" aria-label="Crime rate legend">
           <div class="legend-title legend-title-spread">
             <span>Crime Rate</span>
             <span class="legend-info" tabindex="0" aria-label="Average normalised offence rate">
@@ -193,7 +191,7 @@
           </div>
         </div>
 
-        <div v-else-if="activeOverlay === 'heatrisk'" class="map-legend choropleth-legend" aria-label="Heat risk legend">
+        <div v-else-if="activeOverlay === 'heatrisk' && !overlayNotice" class="map-legend choropleth-legend" aria-label="Heat risk legend">
           <div class="legend-title">Facility Heat Risk</div>
           <div class="legend-item">
             <span class="legend-dot" style="background:#9d0208"></span>
@@ -308,13 +306,13 @@ const mapEl = ref(null)
 const loading = ref(false)
 const error = ref('')
 const hasSearched = ref(false)
-const markers = ref([])
-const allMarkersCache = ref([])
+const visibleCount = ref(0)
 
 let map = null
 let markersLayer = null
 let userMarker = null
 let preCreatedMarkers = []
+let markerRequest = null
 const visibleSet = new Set()
 let choropletheLayer = null
 let lgaGeoJson = null
@@ -326,9 +324,9 @@ const crimeCache = new Map()
 
 const activeOverlay = ref(null)
 const overlayLoading = ref(false)
-const fallbackCrimeYears = Array.from({ length: 12 }, (_, index) => 2024 - index)
-const selectedCrimeYear = ref(fallbackCrimeYears[0])
-const crimeYears = ref([...fallbackCrimeYears])
+const overlayNotice = ref('')
+const selectedCrimeYear = ref(null)
+const crimeYears = ref([])
 
 const defaultCenter = [-37.8136, 144.9631]
 const defaultZoom = 12
@@ -386,6 +384,9 @@ function buildParams() {
 
   if (props.distanceFilterEnabled && props.distance != null) {
     params.max_distance_km = props.distance
+    const center = map?.getCenter()
+    params.user_lat = props.userLat ?? center?.lat
+    params.user_lng = props.userLng ?? center?.lng
   }
 
   return params
@@ -524,55 +525,11 @@ function offsetDuplicateCoordinates(facilities) {
   return result
 }
 
-function renderMarkers() {
-  if (!map || !markersLayer) return
-
-  markersLayer.clearLayers()
-  renderUserMarker()
-
-  const validMarkers = offsetDuplicateCoordinates(
-    markers.value.filter((item) => item.latitude != null && item.longitude != null)
-  )
-
-  if (validMarkers.length === 0) {
-    markersLayer.clearLayers()
-    invalidateMapSize()
-    return
-  }
-
-  validMarkers.forEach((item) => {
-    const icon = createCustomIcon(getMarkerColor(item.availability))
-
-    const marker = L.marker([item.latitude, item.longitude], { icon })
-
-    marker.bindPopup(`
-      <div class="facility-popup">
-        <div class="popup-title">${escapeHtml(item.name) || 'Unnamed facility'}</div>
-        <div class="popup-line">${escapeHtml(item.suburb)} ${escapeHtml(item.postcode)}</div>
-        <div class="popup-line">${escapeHtml(item.careType)}</div>
-        <div class="popup-line">Beds: ${item.totalBeds ?? 'N/A'}</div>
-        <div class="popup-line">
-          ${item.availability ? `Availability: ${escapeHtml(item.availability)}` : 'Availability: Unknown'}
-        </div>
-        <div class="popup-actions">
-          <a class="popup-detail-btn" href="/facility/${item.id}">
-            SHOW DETAIL
-          </a>
-        </div>
-      </div>
-`   )
-
-    marker.addTo(markersLayer)
-  })
-
-  invalidateMapSize()
-}
-
-function buildLeafletMarkers() {
+function buildLeafletMarkers(facilities) {
   visibleSet.forEach(m => markersLayer.removeLayer(m))
   visibleSet.clear()
 
-  const withCoords = allMarkersCache.value.filter(
+  const withCoords = facilities.filter(
     item => item.latitude != null && item.longitude != null
   )
   const offsetted = offsetDuplicateCoordinates(withCoords)
@@ -590,7 +547,7 @@ function buildLeafletMarkers() {
           ${item.availability ? `Availability: ${escapeHtml(item.availability)}` : 'Availability: Unknown'}
         </div>
         <div class="popup-actions">
-          <a class="popup-detail-btn" href="/facility/${item.id}">SHOW DETAIL</a>
+          <a class="popup-detail-btn" href="/facility/${encodeURIComponent(item.id)}">SHOW DETAIL</a>
         </div>
       </div>
     `)
@@ -600,10 +557,6 @@ function buildLeafletMarkers() {
 
 function filterByViewport() {
   if (!map || !markersLayer) return
-
-  if (preCreatedMarkers.length === 0 && allMarkersCache.value.length > 0) {
-    buildLeafletMarkers()
-  }
 
   const bounds = map.getBounds()
 
@@ -619,71 +572,57 @@ function filterByViewport() {
     }
   })
 
-  markers.value = new Array(visibleSet.size)
+  visibleCount.value = visibleSet.size
   emit('update:count', visibleSet.size)
   renderUserMarker()
   invalidateMapSize()
 }
 
 async function fetchMarkers() {
+  if (!map) return
+  markerRequest?.abort()
+  const controller = new AbortController()
+  markerRequest = controller
   loading.value = true
   error.value = ''
 
   try {
     const params = buildParams()
-    const isInitialLoad = !params.keyword && !params.postcode && !params.suburb && !params.region
-
-    if (isInitialLoad) {
-      const data = await getMapFacilities({})
-      allMarkersCache.value = (data.results || []).map(mapFacilityMarker)
-      hasSearched.value = false
-      buildLeafletMarkers()
-    } else {
-      hasSearched.value = true
-
-      // If cache is empty (e.g. user switched from list view), fetch all facilities in parallel
-      const cacheEmpty = allMarkersCache.value.length === 0
-      const [searchData, allData] = await Promise.all([
-        getMapFacilities(params),
-        cacheEmpty ? getMapFacilities({}) : Promise.resolve(null),
-      ])
-
-      if (cacheEmpty && allData) {
-        allMarkersCache.value = (allData.results || []).map(mapFacilityMarker)
-        buildLeafletMarkers()
-      }
-
-      const results = (searchData.results || []).map(mapFacilityMarker)
-      const valid = results.filter(m => m.latitude != null && m.longitude != null)
-
-      if (valid.length > 0) {
-        if (params.keyword) {
-          // facility name search: zoom to level 15 (~2.5km wide) centered on first result
-          map.setView([valid[0].latitude, valid[0].longitude], 15, { animate: false })
-        } else {
-          // postcode / suburb / region search: fitBounds to all results
-          const group = L.featureGroup(valid.map(m => L.marker([m.latitude, m.longitude])))
-          map.fitBounds(group.getBounds().pad(0.2), { animate: false })
-        }
-      }
-    }
+    const hasLocationQuery = Boolean(params.keyword || params.postcode || params.suburb || params.region)
+    const data = await getMapFacilities(params, { signal: controller.signal })
+    if (controller.signal.aborted || !map) return
+    const facilities = (data.results || []).map(mapFacilityMarker)
+    const positions = facilities.filter(item => item.latitude != null && item.longitude != null)
+      .map(item => [item.latitude, item.longitude])
+    hasSearched.value = Object.keys(params).length > 0
+    buildLeafletMarkers(facilities)
 
     if (hasFocusCoordinates()) {
       focusMapOnSelectedFacility()
+    } else if ((hasLocationQuery || params.max_distance_km) && positions.length) {
+      if (params.keyword || positions.length === 1) {
+        map.setView(positions[0], 15, { animate: false })
+      } else {
+        map.fitBounds(L.latLngBounds(positions).pad(0.2), { animate: false, maxZoom: 15 })
+      }
     }
 
     await nextTick()
     filterByViewport()
   } catch (err) {
+    if (controller.signal.aborted) return
     console.error('Failed to load map facilities:', err)
     error.value = 'Failed to load map facilities.'
-    allMarkersCache.value = []
-    markers.value = []
+    preCreatedMarkers = []
+    visibleSet.clear()
+    visibleCount.value = 0
     emit('update:count', 0)
     clearMarkers()
   } finally {
-    loading.value = false
-    invalidateMapSize()
+    if (!controller.signal.aborted) {
+      loading.value = false
+      invalidateMapSize()
+    }
   }
 }
 
@@ -713,6 +652,10 @@ function getFeatureLgaName(feature) {
   )
 }
 
+async function loadLgaBoundaries() {
+  return lgaGeoJson ?? (lgaGeoJson = await getHeatmapLgaBoundaries())
+}
+
 async function loadCrimeHeatmapData(year = selectedCrimeYear.value) {
   const cacheKey = year || 'latest'
   if (crimeCache.has(cacheKey)) {
@@ -720,7 +663,7 @@ async function loadCrimeHeatmapData(year = selectedCrimeYear.value) {
   }
 
   const data = await getHeatmapCrime(year ? { year } : {})
-  if (data.available_years?.length) {
+  if (Array.isArray(data.available_years)) {
     crimeYears.value = data.available_years
   } else if (data.year != null && !crimeYears.value.includes(data.year)) {
     crimeYears.value = [data.year, ...crimeYears.value].sort((a, b) => b - a)
@@ -777,6 +720,7 @@ async function toggleOverlay(name) {
 
   if (activeOverlay.value === name) {
     activeOverlay.value = null
+    overlayNotice.value = ''
     removeCurrentOverlay()
     return
   }
@@ -784,24 +728,20 @@ async function toggleOverlay(name) {
   overlayLoading.value = true
   removeCurrentOverlay()
   activeOverlay.value = name
+  overlayNotice.value = ''
 
   try {
     if (name === 'demand') {
-      const [geojson, apiData] = await Promise.all([
-        lgaGeoJson ? Promise.resolve(lgaGeoJson) : getHeatmapLgaBoundaries().then(d => { lgaGeoJson = d; return d }),
-        getHeatmapDemand(),
-      ])
-      lgaGeoJson = geojson
+      const [geojson, apiData] = await Promise.all([loadLgaBoundaries(), getHeatmapDemand()])
 
       if (activeOverlay.value !== name) return
 
-      const demandDataMap = Object.fromEntries(
-        apiData.results.map(r => [normalizeLgaName(r.lga_name), {
-          supply: r.supply,
-          demand: r.demand,
-          ratio: r.ratio,
-        }])
-      )
+      const byCode = new Map(apiData.results.filter(row => row.lga_code)
+        .map(row => [String(row.lga_code), row]))
+      const byName = new Map(apiData.results.filter(row => !row.lga_code)
+        .map(row => [normalizeLgaName(row.lga_name), row]))
+      const demandForFeature = feature => byCode.get(String(feature.properties.lga_code ?? feature.properties.lga_code_2021))
+        ?? byName.get(normalizeLgaName(getFeatureLgaName(feature)))
       const validRatios = apiData.results.map(r => r.ratio).filter(v => v != null)
       const nationalAvg = validRatios.length
         ? validRatios.reduce((a, b) => a + b, 0) / validRatios.length
@@ -812,8 +752,7 @@ async function toggleOverlay(name) {
 
       choropletheLayer = L.geoJSON(geojson, {
         style(feature) {
-          const key = normalizeLgaName(getFeatureLgaName(feature))
-          const ratio = demandDataMap[key]?.ratio
+          const ratio = demandForFeature(feature)?.ratio
           const fill =
             ratio == null ? '#cccccc'
             : ratio > p80 ? '#1a7a4a'
@@ -824,9 +763,8 @@ async function toggleOverlay(name) {
           return { fillColor: fill, fillOpacity: 0.55, color: '#888', weight: 0.5 }
         },
         onEachFeature(feature, layer) {
-          const key = normalizeLgaName(getFeatureLgaName(feature))
-          const d = demandDataMap[key]
-          const lgaName = getFeatureLgaName(feature)
+          const d = demandForFeature(feature)
+          const lgaName = escapeHtml(getFeatureLgaName(feature))
           if (!d) {
             layer.bindTooltip(`<b>${lgaName}</b><br>No data`, { sticky: true })
             return
@@ -849,19 +787,22 @@ async function toggleOverlay(name) {
       choropletheLayer.bringToBack()
 
     } else if (name === 'crime') {
-      const [geojson, apiData] = await Promise.all([
-        lgaGeoJson ? Promise.resolve(lgaGeoJson) : getHeatmapLgaBoundaries().then(d => { lgaGeoJson = d; return d }),
-        loadCrimeHeatmapData(),
-      ])
-      lgaGeoJson = geojson
-
-      if (activeOverlay.value !== name) return
-
+      const apiData = await loadCrimeHeatmapData()
+      if (!apiData.results.length) {
+        overlayNotice.value = apiData.message || 'No crime statistics are available for this year.'
+        return
+      }
+      const geojson = await loadLgaBoundaries()
+      if (!map || activeOverlay.value !== name) return
       renderCrimeOverlay(geojson, apiData)
 
     } else if (name === 'heatrisk') {
       const apiData = heatRiskCache ?? (heatRiskCache = await getHeatmapHeatRisk())
       if (activeOverlay.value !== name) return
+      if (!apiData.results.length) {
+        overlayNotice.value = apiData.message || 'Heat risk data is not available.'
+        return
+      }
 
       const scores = apiData.results
         .map(r => r.risk_score)
@@ -895,13 +836,13 @@ async function toggleOverlay(name) {
       heatRiskLayer = L.layerGroup(markers).addTo(map)
 
     } else if (name === 'environmental') {
-      const [geojson, apiData] = await Promise.all([
-        lgaGeoJson ? Promise.resolve(lgaGeoJson) : getHeatmapLgaBoundaries().then(d => { lgaGeoJson = d; return d }),
-        bushfireCache ? Promise.resolve(bushfireCache) : getHeatmapBushfire().then(d => { bushfireCache = d; return d }),
-      ])
-      lgaGeoJson = geojson
-
-      if (activeOverlay.value !== name) return
+      const apiData = bushfireCache ?? (bushfireCache = await getHeatmapBushfire())
+      if (!apiData.results.length) {
+        overlayNotice.value = apiData.message || 'Bushfire statistics are not available.'
+        return
+      }
+      const geojson = await loadLgaBoundaries()
+      if (!map || activeOverlay.value !== name) return
 
       const countMap = Object.fromEntries(
         apiData.results.map(r => [normalizeLgaName(r.lga_name), r.bushfire_count])
@@ -937,6 +878,8 @@ async function toggleOverlay(name) {
       choropletheLayer.addTo(map)
       choropletheLayer.bringToBack()
     }
+  } catch {
+    overlayNotice.value = 'Could not load this map overlay.'
   } finally {
     overlayLoading.value = false
   }
@@ -950,7 +893,7 @@ onMounted(async () => {
 })
 
 watch(
-  () => [props.searchQuery, props.searchType, props.selectedCareTypes, props.distance],
+  () => [props.searchQuery, props.searchType, props.selectedCareTypes, props.distance, props.distanceFilterEnabled],
   async () => {
     await fetchMarkers()
   },
@@ -969,7 +912,8 @@ watch(
 watch(
   () => [props.userLat, props.userLng],
   () => {
-    renderMarkers()
+    if (props.distanceFilterEnabled) fetchMarkers()
+    else renderUserMarker()
   }
 )
 
@@ -984,18 +928,21 @@ watch(selectedCrimeYear, async (year, previousYear) => {
   }
 
   overlayLoading.value = true
+  overlayNotice.value = ''
   removeCurrentOverlay()
 
   try {
-    const [geojson, apiData] = await Promise.all([
-      lgaGeoJson ? Promise.resolve(lgaGeoJson) : fetch('/data/lga.geojson').then(r => r.json()),
-      loadCrimeHeatmapData(year),
-    ])
-    lgaGeoJson = geojson
-
-    if (activeOverlay.value === 'crime' && selectedCrimeYear.value === year) {
+    const apiData = await loadCrimeHeatmapData(year)
+    if (!apiData.results.length) {
+      overlayNotice.value = apiData.message || 'No crime statistics are available for this year.'
+      return
+    }
+    const geojson = await loadLgaBoundaries()
+    if (map && activeOverlay.value === 'crime' && selectedCrimeYear.value === year) {
       renderCrimeOverlay(geojson, apiData)
     }
+  } catch {
+    overlayNotice.value = 'Could not load this map overlay.'
   } finally {
     overlayLoading.value = false
   }
@@ -1006,12 +953,13 @@ watch(
   (isActive) => {
     if (isActive) {
       invalidateMapSize()
-      renderMarkers()
+      filterByViewport()
     }
   }
 )
 
 onBeforeUnmount(() => {
+  markerRequest?.abort()
   if (map) {
     removeCurrentOverlay()
     map.remove()
@@ -1030,6 +978,16 @@ onBeforeUnmount(() => {
 .map-wrapper {
   position: relative;
   width: 100%;
+}
+
+.overlay-notice {
+  margin: 0 0 .75rem;
+  padding: .65rem .85rem;
+  border: 1px solid #d7e2dc;
+  border-radius: .55rem;
+  background: #edf5f0;
+  color: #36594c;
+  text-align: left;
 }
 
 .map-no-results {
