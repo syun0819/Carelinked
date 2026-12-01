@@ -1,14 +1,14 @@
 <template>
   <div class="summary-section">
-    <div class="summary-cards">
-      <div class="summary-card">
+    <div class="summary-cards" :class="{ 'summary-cards--single': !showAvailability }">
+      <div v-if="showAvailability" class="summary-card">
         <div class="summary-value" :class="availabilityClass">
           {{ facility.bedAvailability }}
         </div>
         <div class="summary-label">BED AVAILABILITY ESTIMATION</div>
       </div>
       <div class="summary-card">
-        <div class="summary-value">{{ facility.totalBeds }}</div>
+        <div class="summary-value">{{ facility.totalBeds ?? 'N/A' }}</div>
         <div class="summary-label">TOTAL BEDS</div>
       </div>
     </div>
@@ -87,7 +87,8 @@
 import { computed } from 'vue'
 
 const props = defineProps({
-  facility: { type: Object, required: true }
+  facility: { type: Object, required: true },
+  showAvailability: { type: Boolean, default: true },
 })
 
 const availabilityClass = computed(() => {
@@ -131,6 +132,10 @@ const formattedFunding = computed(() => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+.summary-cards--single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .summary-card {

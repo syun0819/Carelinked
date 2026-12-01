@@ -6,7 +6,8 @@
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <button class="breadcrumb-link" @click="goHome">Home</button>
         <span class="breadcrumb-separator">&gt;</span>
-        <button class="breadcrumb-link" @click="goToFindBed">Find Care</button>
+        <button v-if="fromCase" class="breadcrumb-link" @click="goBack">Case details</button>
+        <button v-else class="breadcrumb-link" @click="goToFindBed">Find Care</button>
         <span class="breadcrumb-separator">&gt;</span>
         <span class="breadcrumb-current">{{ facility.name }}</span>
       </nav>
@@ -14,13 +15,13 @@
       <div class="detail-layout">
         <!-- Full-width image carousel -->
         <div class="detail-image-wrapper">
-          <button class="carousel-btn prev" aria-label="Previous image">
+          <button v-if="!fromCase" class="carousel-btn prev" aria-label="Previous image">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M15 18l-6-6 6-6"/>
             </svg>
           </button>
-          <img :src="facility.image" :alt="facility.name" class="detail-image" />
-          <button class="carousel-btn next" aria-label="Next image">
+          <img :src="facility.image" :alt="fromCase ? '' : facility.name" class="detail-image" />
+          <button v-if="!fromCase" class="carousel-btn next" aria-label="Next image">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 18l6-6-6-6"/>
             </svg>
@@ -29,9 +30,9 @@
 
         <div class="detail-main">
           <!-- Nav + content -->
-          <div class="main-below-image">
+          <div class="main-below-image" :class="{ 'main-below-image--summary-only': fromCase }">
             <!-- Left navigation menu -->
-            <nav class="detail-nav-menu" aria-label="Page sections">
+            <nav v-if="!fromCase" class="detail-nav-menu" aria-label="Page sections">
               <button
                 class="detail-nav-item"
                 :class="{ active: activeSection === 'summary' }"
@@ -101,6 +102,7 @@
                   </svg>
                   <span>{{ facility.address }}</span>
                 </p>
+                <p v-if="fromCase && facility.provider" class="facility-provider">{{ facility.provider }}</p>
                 <div class="tags-rating-row">
                   <span class="care-tag">{{ facility.careType }}</span>
                   <div v-if="starDisplay" class="star-rating">
@@ -122,6 +124,7 @@
               <SummarySection
                 v-if="activeSection === 'summary'"
                 :facility="facility"
+                :show-availability="!fromCase"
               />
               <QualityRatingsSection v-else-if="activeSection === 'quality'" :facility="facility" />
               <StaffingSection v-else-if="activeSection === 'staffing'" :facility="facility" />
@@ -135,12 +138,13 @@
             <h3 class="sidebar-title">Location</h3>
             <div v-if="hasCoordinates" ref="mapEl" class="detail-map"></div>
             <div v-else class="map-placeholder">Location unavailable</div>
-            <button class="sidebar-btn" @click="goToMapSearch">Find with Map</button>
+            <button v-if="!fromCase" class="sidebar-btn" @click="goToMapSearch">Find with Map</button>
           </div>
 
           <div class="sidebar-card">
             <h3 class="sidebar-title">What You Can Do</h3>
-            <button class="action-btn" @click="addToCompare">
+            <SaveFacilityButton v-if="myListEnabled && !fromCase" :key="facility.id" :facility="facility" />
+            <button v-if="!fromCase" class="action-btn" @click="addToCompare">
               <svg class="action-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="3" width="7" height="7" rx="1"/>
                 <rect x="14" y="3" width="7" height="7" rx="1"/>
@@ -149,7 +153,7 @@
               </svg>
               Add to Compare
             </button>
-            <button class="action-btn" @click="copyAddress">
+            <button v-if="!fromCase || facility.address" class="action-btn" @click="copyAddress">
               <svg class="action-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="9" y="9" width="13" height="13" rx="2"/>
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
@@ -169,12 +173,12 @@
                 <path d="M19 12H5"/>
                 <path d="M12 19l-7-7 7-7"/>
               </svg>
-              Back to Search Results
+              {{ fromCase ? 'Back to case' : 'Back to Search Results' }}
             </button>
           </div>
         </aside>
 
-        <div class="similar-section">
+        <div v-if="!fromCase" class="similar-section">
           <h2 class="similar-title">Similar Facilities Nearby</h2>
           <div class="similar-grid">
             <FacilityCard
@@ -193,11 +197,12 @@
     </div>
 
     <div v-else class="detail-container">
-      <p class="not-found-text">Facility not found.</p>
+      <p class="not-found-text" role="alert">{{ fromCase && error ? error : 'Facility not found.' }}</p>
+      <button v-if="fromCase" class="breadcrumb-link" @click="goBack">Back to case</button>
     </div>
 
     <FooterSection />
-    <CompareBar />
+    <CompareBar v-if="!fromCase" />
   </div>
 </template>
 
@@ -211,17 +216,21 @@ import Header from '../components/Header.vue'
 import FooterSection from '../components/FooterSection.vue'
 import CompareBar from '../components/CompareBar.vue'
 import FacilityCard from '../components/FacilityCard.vue'
+import SaveFacilityButton from '../components/SaveFacilityButton.vue'
+import { myListEnabled } from '../constants/myListFeatures'
 import SummarySection from '../components/facilityDetail/SummarySection.vue'
 import QualityRatingsSection from '../components/facilityDetail/QualityRatingsSection.vue'
 import StaffingSection from '../components/facilityDetail/StaffingSection.vue'
 import ResidentExperienceSection from '../components/facilityDetail/ResidentExperienceSection.vue'
 
 import { getFacilityDetail, getSimilarFacilities } from '../services/facilitiesApi'
+import { caseRequest } from '../services/casesApi'
 import { mapFacilityCard, mapFacilityDetail } from '../utils/facilityMappers'
 import { useCompareStore } from '../stores/compareStore'
 
 const route = useRoute()
 const router = useRouter()
+const fromCase = computed(() => route.meta.caseCatalog === true)
 
 const facility = ref(null)
 const similarFacilities = ref([])
@@ -298,17 +307,23 @@ async function fetchFacilityDetail() {
 
   try {
     const id = route.params.id
-    const detailData = await getFacilityDetail(id)
+    const detailData = fromCase.value
+      ? await caseRequest(`/facilities/${encodeURIComponent(id)}`)
+      : await getFacilityDetail(id)
     facility.value = mapFacilityDetail(detailData)
 
-    const similarData = await getSimilarFacilities(id, 2)
-    similarFacilities.value = (similarData.results || []).map(mapFacilityCard)
+    if (fromCase.value) {
+      facility.value.totalBeds = detailData.residential_places
+    } else {
+      const similarData = await getSimilarFacilities(id, 2)
+      similarFacilities.value = (similarData.results || []).map(mapFacilityCard)
+    }
 
     await nextTick()
     initMap()
   } catch (err) {
     console.error(err)
-    error.value = 'Failed to load facility details.'
+    error.value = fromCase.value ? err.message : 'Failed to load facility details.'
   } finally {
     loading.value = false
   }
@@ -326,6 +341,10 @@ onBeforeUnmount(() => {
 })
 
 const goBack = () => {
+  if (fromCase.value) {
+    router.push({ name: 'CaseManagement', params: { caseId: route.params.caseId } })
+    return
+  }
   const hasSearchState = Object.keys(route.query).length > 0
   if (hasSearchState) {
     router.push({ path: '/find-bed', query: route.query })
@@ -529,6 +548,10 @@ const addToCompare = () => {
   margin-top: 18px;
 }
 
+.main-below-image--summary-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* ── Left nav menu ── */
 .detail-nav-menu {
   display: flex;
@@ -613,6 +636,11 @@ const addToCompare = () => {
 
 /* ── Facility header ── */
 .facility-header { padding: 2px 2px 0; }
+
+.facility-provider {
+  margin: 0 0 8px;
+  text-align: left;
+}
 
 .facility-title {
   margin: 0 0 8px;

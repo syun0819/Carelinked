@@ -20,6 +20,9 @@
       <router-link to="/wait-estimator" class="nav-item" active-class="active">
         Wait Estimator
       </router-link>
+      <router-link v-if="myListEnabled" to="/my-list" class="nav-item" active-class="active">
+        My List
+      </router-link>
       <router-link :to="{ path: '/compare', query: { mode: 'select' } }" class="nav-item nav-compare" active-class="active">
         Compare
         <span v-if="compareStore.count > 0" class="compare-badge">{{ compareStore.count }}</span>
@@ -47,6 +50,7 @@
         <router-link to="/find-bed" class="drawer-item" :class="{ active: isListSearchActive }" @click="menuOpen = false">Find Care</router-link>
         <router-link :to="{ path: '/find-bed', query: { view: 'map' } }" class="drawer-item" :class="{ active: isMapSearchActive }" @click="menuOpen = false">Map Search</router-link>
         <router-link to="/wait-estimator" class="drawer-item" @click="menuOpen = false">Wait Estimator</router-link>
+        <router-link v-if="myListEnabled" to="/my-list" class="drawer-item" @click="menuOpen = false">My List</router-link>
         <router-link :to="{ path: '/compare', query: { mode: 'select' } }" class="drawer-item" @click="menuOpen = false">
           Compare
           <span v-if="compareStore.count > 0" class="compare-badge">{{ compareStore.count }}</span>
@@ -65,6 +69,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import logo from '../assets/CareLinkLogo.png'
 import { useCompareStore } from '../stores/compareStore'
+import { myListEnabled } from '../constants/myListFeatures'
 
 const router = useRouter()
 const route = useRoute()

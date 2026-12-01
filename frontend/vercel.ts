@@ -1,5 +1,25 @@
-{
+const myListEnabled = process.env.VITE_MY_LIST_ENABLED === 'true'
+const caseRewrites = []
+
+if (myListEnabled) {
+  const configuredOrigin = process.env.CARELINKED_CASE_API_ORIGIN
+  if (!configuredOrigin) {
+    throw new Error('CARELINKED_CASE_API_ORIGIN is required when My List is enabled.')
+  }
+  const origin = new URL(configuredOrigin)
+  if (origin.protocol !== 'https:' || origin.username || origin.password
+      || origin.pathname !== '/' || origin.search || origin.hash) {
+    throw new Error('CARELINKED_CASE_API_ORIGIN must be an HTTPS origin.')
+  }
+  caseRewrites.push({
+    source: '/case-api/:path*',
+    destination: `${origin.origin}/case-api/:path*`,
+  })
+}
+
+export const config = {
     "rewrites": [
+      ...caseRewrites,
       {
         "source": "/api/(.*)",
         "destination": "https://carelinked-api.carelinked-yujie.workers.dev/api/$1"

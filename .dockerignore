@@ -1,0 +1,6 @@
+**
+!case-management/
+!case-management/*.cs
+!case-management/*.csproj
+!case-management/Migrations/
+!case-management/Migrations/**

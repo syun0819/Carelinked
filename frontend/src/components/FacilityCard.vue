@@ -74,6 +74,7 @@
   <span>View details</span>
 </button>
       </div>
+      <SaveFacilityButton v-if="myListEnabled" :key="facility.id" :facility="facility" />
     </div>
   </article>
 </template>
@@ -82,6 +83,8 @@
 import { computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useCompareStore } from '../stores/compareStore'
+import SaveFacilityButton from './SaveFacilityButton.vue'
+import { myListEnabled } from '../constants/myListFeatures'
 
 const props = defineProps({
   facility: {

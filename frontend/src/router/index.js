@@ -4,6 +4,8 @@ import FindBedPage from '../views/FindBedPage.vue'
 import FacilityDetailPage from '../views/FacilityDetailPage.vue'
 import PasswordPage from '../views/PasswordPage.vue'
 import WaitEstimatorPage from '../views/WaitEstimatorPage.vue'
+import { caseRequest } from '../services/casesApi'
+import { myListEnabled, searchProfilesEnabled } from '../constants/myListFeatures'
 
 const routes = [
   { path: '/', component: Home },
@@ -18,6 +20,33 @@ const routes = [
   { path: '/password', component: PasswordPage },
   { path: '/compare', component: () => import('../views/ComparePage.vue') }
 ]
+
+if (myListEnabled) {
+  routes.push({
+    path: '/my-list',
+    name: 'MyList',
+    component: () => import('../views/MyListPage.vue'),
+    meta: { requiresListAccount: true },
+  }, {
+    path: '/my-list/sign-in',
+    name: 'ListSignIn',
+    component: () => import('../views/ListSignInPage.vue'),
+  })
+}
+
+if (searchProfilesEnabled) {
+  routes.push({
+    path: '/cases/:caseId?',
+    name: 'CaseManagement',
+    component: () => import('../views/CaseManagementPage.vue'),
+    meta: { requiresListAccount: true },
+  }, {
+    path: '/cases/:caseId/facilities/:id',
+    name: 'CaseFacilityDetail',
+    component: FacilityDetailPage,
+    meta: { caseCatalog: true, requiresListAccount: true },
+  })
+}
 
 function scrollToHashTarget(hash, behavior = 'auto') {
   const target = document.querySelector(hash)
@@ -48,6 +77,18 @@ const router = createRouter({
       return false
     }
     return { top: 0, behavior: 'instant' }
+  }
+})
+
+router.beforeEach(async to => {
+  if (!to.meta.requiresListAccount) return
+  try {
+    await caseRequest('/account/session')
+  } catch (error) {
+    return {
+      name: 'ListSignIn',
+      query: { redirect: to.fullPath, ...(error.status !== 401 ? { api: 'unavailable' } : {}) },
+    }
   }
 })
 

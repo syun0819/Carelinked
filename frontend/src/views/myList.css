@@ -1,0 +1,26 @@
+.my-list-page { max-width: 64rem; margin: 0 auto; padding: 7.5rem 1.25rem 4rem; color: #173832; }
+.sign-in-page { max-width: 34rem; }
+.my-list-page h1 { margin: 0 0 .35rem; font-size: clamp(1.8rem, 5vw, 2.75rem); }
+.my-list-page h2, .my-list-page h3 { margin: 0 0 .35rem; }
+.my-list-page p { margin: .35rem 0 .75rem; text-align: left; }
+.list-heading, .list-actions { display: flex; gap: .75rem; justify-content: space-between; flex-wrap: wrap; align-items: flex-start; }
+.list-actions { justify-content: flex-start; align-items: center; }
+.list-panel { border: 1px solid #d7e2dc; border-radius: .85rem; padding: clamp(1rem, 4vw, 2rem); background: #fff; margin-top: 1rem; }
+.list-button, .list-link { color: #225b46; font-weight: 650; }
+.list-button { display: inline-block; background: #fff; border: 1px solid #a6bcb1; border-radius: .5rem; padding: .55rem .8rem; font: inherit; font-weight: 650; cursor: pointer; text-decoration: none; }
+.list-button:hover { background: #edf5f0; }
+.list-button.primary { background: #225b46; color: #fff; border-color: #225b46; }
+.list-button.primary:hover { background: #174633; }
+.list-button:disabled { opacity: .55; cursor: default; }
+.list-link { text-decoration: underline; text-underline-offset: .18em; }
+.sign-in-page .list-link { display: inline-block; margin: .75rem 0 .25rem .75rem; }
+.list-form { display: grid; gap: .75rem; max-width: 30rem; margin: 1rem 0; }
+.list-form > .list-button { justify-self: start; }
+.list-form label { display: grid; gap: .3rem; font-weight: 650; }
+.list-form input, .list-form select, .list-form textarea { width: 100%; padding: .55rem .65rem; border: 1px solid #a6bcb1; border-radius: .45rem; background: #fff; color: inherit; font: inherit; }
+.list-error, .list-notice, .saved-note { margin: .75rem 0; padding: .65rem .8rem; border-radius: .45rem; background: #edf5f0; overflow-wrap: anywhere; }
+.list-error { background: #fceceb; color: #812e2a; }
+.saved-item { border-top: 1px solid #d7e2dc; padding: 1rem 0; overflow-wrap: anywhere; }
+.saved-item details { margin: .5rem 0 .8rem; }
+.saved-item summary { cursor: pointer; }
+.list-status { border-radius: 2rem; background: #edf5f0; padding: .25rem .65rem; }
