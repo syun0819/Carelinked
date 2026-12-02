@@ -1,6 +1,11 @@
 name = "carelinked-api"
-main = "src/index.js"
+main = "src/worker.js"
 compatibility_date = "2026-09-30"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.csv", "**/*.geojson"]
+fallthrough = true
 
 [observability]
 enabled = true

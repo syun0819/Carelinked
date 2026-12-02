@@ -12,6 +12,10 @@ It keeps the frontend-facing API paths compatible with the existing Vue app:
 - `POST /api/v1/waittime/estimate`
 - basic heatmap endpoints used by the map overlays
 
+Wrangler bundles the public catalogue CSVs from `ai+ml/data/raw` and the LGA boundaries
+from `frontend/public/data`. The Worker and Vite use the same catalogue handler for
+search, comparison, facility details and the map. Deploy from a checkout of the full repo.
+
 ## Local Development
 
 ```bash

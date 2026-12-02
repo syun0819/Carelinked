@@ -9,5 +9,8 @@
   },
   "devDependencies": {
     "wrangler": "^4.40.3"
+  },
+  "dependencies": {
+    "csv-parse": "6.2.1"
   }
 }
