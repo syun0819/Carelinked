@@ -21,8 +21,13 @@ export const config = {
     "rewrites": [
       ...caseRewrites,
       {
-        "source": "/api/(.*)",
-        "destination": "https://carelinked-api.carelinked-yujie.workers.dev/api/$1"
+        "source": "/api/v1/:group(facilities|search|heatmap)/:path*",
+        "has": [{ "type": "host", "value": "carelinked-one.vercel.app" }],
+        "destination": "/api/catalogue?catalogueRoute=:group/:path*"
+      },
+      {
+        "source": "/api/v1/(.*)",
+        "destination": "https://carelinked-api.carelinked-yujie.workers.dev/api/v1/$1"
       },
       { "source": "/(.*)", "destination": "/index.html" }
     ],
