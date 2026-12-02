@@ -1,8 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Header from '../components/Header.vue'
+import CareTypeBadge from '../components/CareTypeBadge.vue'
 import CompareBar from '../components/CompareBar.vue'
+import PaginationBar from '../components/search/PaginationBar.vue'
 import { caseRequest, contactStatuses } from '../services/casesApi'
 import { savePendingFacility } from '../services/savedFacilities'
 import { onlineMyList } from '../constants/myListFeatures'
@@ -10,6 +12,7 @@ import { useListAccountStore } from '../stores/listAccountStore'
 import { useCompareStore } from '../stores/compareStore'
 
 const router = useRouter()
+const route = useRoute()
 const listAccount = useListAccountStore()
 const comparison = useCompareStore()
 const items = ref([])
@@ -22,6 +25,9 @@ const error = ref('')
 const pendingFailed = ref(false)
 const filter = ref('all')
 const sort = ref('follow-up')
+const currentPage = ref(1)
+const pageSize = 6
+const listTitle = ref(null)
 const today = ref('')
 const dateFormat = new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short' })
 const followUpFormat = new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeZone: 'UTC' })
@@ -58,7 +64,7 @@ function needsFollowUp(item) {
   return Boolean(item.followUpOn) || item.contactStatus !== 'replied'
 }
 
-const visibleItems = computed(() => {
+const filteredItems = computed(() => {
   const filtered = items.value.filter(item => {
     if (filter.value === 'follow-up') return needsFollowUp(item)
     if (filter.value === 'replied') return item.contactStatus === 'replied'
@@ -80,11 +86,47 @@ const visibleItems = computed(() => {
   })
 })
 
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredItems.value.length / pageSize)))
+const visibleItems = computed(() => {
+  const offset = (currentPage.value - 1) * pageSize
+  return filteredItems.value.slice(offset, offset + pageSize)
+})
+
+watch([filter, sort], () => { currentPage.value = 1 }, { flush: 'sync' })
+watch(totalPages, lastPage => {
+  currentPage.value = Math.min(currentPage.value, lastPage)
+})
+
+async function handlePageChange(page) {
+  currentPage.value = page
+  await nextTick()
+  listTitle.value?.scrollIntoView({ block: 'start' })
+  listTitle.value?.focus({ preventScroll: true })
+}
+
+watch([() => route.query.facility, loading], async ([facilityKey, isLoading]) => {
+  if (isLoading || typeof facilityKey !== 'string') return
+
+  const item = items.value.find(saved => saved.facilityKey === facilityKey)
+  if (!item) return
+
+  if (!filteredItems.value.some(saved => saved.id === item.id)) filter.value = 'all'
+  const index = filteredItems.value.findIndex(saved => saved.id === item.id)
+  currentPage.value = Math.floor(index / pageSize) + 1
+  expandedIds.value.add(item.id)
+  await nextTick()
+  if (route.query.facility !== facilityKey) return
+
+  const entry = document.getElementById(`saved-facility-${item.id}`)
+  entry?.scrollIntoView({ block: 'start' })
+  entry?.querySelector('.saved-item-toggle')?.focus({ preventScroll: true })
+}, { immediate: true })
+
 async function showError(failure) {
   if (failure.status === 401) {
     listAccount.setAccount(null)
     items.value = []
-    await router.replace({ name: 'ListSignIn' })
+    await router.replace({ name: 'ListSignIn', query: { redirect: route.fullPath } })
     return
   }
   error.value = failure.message
@@ -182,7 +224,7 @@ async function remove(item) {
     <p v-if="notice" class="list-notice" role="status">{{ notice }}</p>
     <p v-if="loading" aria-live="polite">Loading saved facilities…</p>
     <section v-else class="list-panel" aria-labelledby="saved-facilities-title">
-      <h2 id="saved-facilities-title">Saved facilities</h2>
+      <h2 id="saved-facilities-title" ref="listTitle" tabindex="-1">Saved facilities</h2>
       <p v-if="!items.length && !error">Your list is empty. Select “Save facility” in Find Care to add one.</p>
 
       <div v-if="items.length" class="saved-list-controls">
@@ -200,15 +242,15 @@ async function remove(item) {
           </select>
         </label>
       </div>
-      <p v-if="items.length && !visibleItems.length">No saved facilities match this filter.</p>
+      <p v-if="items.length && !filteredItems.length">No saved facilities match this filter.</p>
 
-      <article v-for="item in visibleItems" :key="item.id" class="saved-item">
-        <div class="saved-item-heading">
-          <h3><RouterLink class="list-link" :to="{ name: 'FacilityDetail', params: { id: item.facilityKey } }">{{ item.name }}</RouterLink></h3>
+      <article v-for="item in visibleItems" :id="`saved-facility-${item.id}`" :key="item.id" class="saved-item">
+        <h3 class="saved-item-heading">
           <button class="saved-item-toggle" type="button" :aria-expanded="expandedIds.has(item.id)"
             :aria-controls="`saved-details-${item.id}`"
             :aria-label="toggleLabel(item)"
             @click="toggleFacility(item.id)">
+            <span class="saved-item-name">{{ item.name }}</span>
             <span class="saved-item-statuses">
               <span class="list-status">{{ contactStatuses[item.contactStatus] }}</span>
               <span v-if="followUpStatus(item.followUpOn)" class="follow-up-status"
@@ -218,7 +260,7 @@ async function remove(item) {
               <path d="m4 6 4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
-        </div>
+        </h3>
         <div v-show="expandedIds.has(item.id)" :id="`saved-details-${item.id}`" class="saved-item-details">
           <p v-if="item.address" class="saved-address">
             <svg viewBox="0 0 24 24" class="saved-location-icon" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
@@ -227,7 +269,7 @@ async function remove(item) {
             </svg>
             <span>{{ item.address }}</span>
           </p>
-          <p v-if="item.careType" class="saved-care-type">{{ item.careType }}</p>
+          <p v-if="item.careType"><CareTypeBadge :care-type="item.careType" /></p>
           <p v-if="item.followUpOn" class="saved-follow-up">
             Next follow-up <time :datetime="item.followUpOn">{{ followUpDate(item.followUpOn) }}</time>
           </p>
@@ -263,6 +305,10 @@ async function remove(item) {
             </div>
           </form>
           <div v-else class="list-actions">
+            <RouterLink class="list-button" :to="{ name: 'FacilityDetail', params: { id: item.facilityKey } }"
+              :aria-label="`View facility details for ${item.name}`">
+              View facility details
+            </RouterLink>
             <button class="list-button" type="button" :disabled="busy" @click="editContact(item)">Update contact</button>
             <button class="list-button" type="button" :aria-pressed="comparison.has(item.facilityKey)"
               :disabled="busy || (comparison.isFull && !comparison.has(item.facilityKey))"
@@ -273,6 +319,13 @@ async function remove(item) {
           </div>
         </div>
       </article>
+      <PaginationBar
+        aria-label="Saved facility pages"
+        :current-page="currentPage"
+        :page-size="pageSize"
+        :total="filteredItems.length"
+        @page-change="handlePageChange"
+      />
     </section>
   </main>
   <CompareBar />

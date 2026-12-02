@@ -1,31 +1,49 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { rememberPendingFacility, saveFacility } from '../services/savedFacilities'
+import { rememberPendingFacility } from '../services/savedFacilities'
 import { useListAccountStore } from '../stores/listAccountStore'
 
-const props = defineProps({ facility: { type: Object, required: true } })
+const props = defineProps({
+  facility: { type: Object, required: true },
+  sidebar: Boolean,
+})
 const router = useRouter()
 const listAccount = useListAccountStore()
-const saving = ref(false)
-const saved = ref(false)
 const error = ref('')
-watch(() => listAccount.account?.email, (_, previous) => {
-  if (previous) saved.value = false
+const facilityKey = computed(() => String(props.facility.id))
+const saved = computed(() => listAccount.savedFacilityKeys.has(facilityKey.value))
+const saving = computed(() => listAccount.savingFacilityKeys.has(facilityKey.value))
+const checking = computed(() => listAccount.savedFacilitiesStatus === 'checking')
+const checkFailed = computed(() => listAccount.savedFacilitiesStatus === 'error')
+const buttonLabel = computed(() => {
+  if (saving.value) return 'Saving…'
+  if (checking.value) return 'Checking saved status…'
+  if (checkFailed.value) return 'Retry saved status check'
+  return 'Save facility'
 })
+const buttonClass = computed(() => props.sidebar ? 'action-btn' : 'save-facility-button')
+
+watch(() => listAccount.account?.email, () => {
+  error.value = ''
+  listAccount.refreshSavedFacilities()
+}, { immediate: true })
 
 async function save() {
+  error.value = ''
+  if (checkFailed.value) {
+    await listAccount.refreshSavedFacilities()
+    return
+  }
+
   const facility = {
-    facilityKey: String(props.facility.id),
+    facilityKey: facilityKey.value,
     name: props.facility.name,
     address: props.facility.address,
     careType: props.facility.careType,
   }
-  error.value = ''
-  saving.value = true
   try {
-    await saveFacility(facility)
-    saved.value = true
+    await listAccount.saveToMyList(facility)
   } catch (failure) {
     if (failure.status === 401) {
       rememberPendingFacility(facility)
@@ -33,17 +51,24 @@ async function save() {
     } else {
       error.value = failure.message
     }
-  } finally {
-    saving.value = false
   }
 }
 </script>
 
 <template>
-  <div class="save-facility">
-    <RouterLink v-if="saved" class="save-facility-button" :to="{ name: 'MyList' }">Saved · View My List</RouterLink>
-    <button v-else class="save-facility-button" type="button" :disabled="saving" @click="save">
-      {{ saving ? 'Saving…' : 'Save facility' }}
+  <div class="save-facility" :class="{ 'save-facility-sidebar': sidebar }">
+    <RouterLink v-if="saved" :class="[buttonClass, 'saved-facility-link']"
+      :to="{ name: 'MyList', query: { facility: facilityKey } }">
+      <svg v-if="sidebar" class="action-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m5 12 4 4L19 6" />
+      </svg>
+      {{ sidebar ? 'Saved to My List' : 'Saved · View My List' }}
+    </RouterLink>
+    <button v-else :class="buttonClass" type="button" :disabled="saving || checking" @click="save">
+      <svg v-if="sidebar" class="action-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 4h12v16l-6-4-6 4z" />
+      </svg>
+      {{ buttonLabel }}
     </button>
     <p v-if="error" class="save-error" role="alert">{{ error }}</p>
   </div>
@@ -51,6 +76,7 @@ async function save() {
 
 <style scoped>
 .save-facility { align-self: flex-start; }
+.save-facility-sidebar { align-self: stretch; }
 .save-facility-button {
   display: inline-flex;
   align-items: center;
@@ -68,6 +94,7 @@ async function save() {
   text-decoration: none;
   cursor: pointer;
 }
-.save-facility-button:hover { background: #edf5f0; }
+.save-facility-button:hover:not(:disabled) { background: #edf5f0; }
+.save-facility-button:disabled { cursor: wait; }
 .save-error { color: #812e2a; margin: .35rem 0; font-size: .85rem; }
 </style>

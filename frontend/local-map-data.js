@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { parse } from 'csv-parse/sync'
-import { autocomplete, getSimilar, haversineDistance, mapFacilities } from '../cloudflare-worker/src/index.js'
+import { autocomplete, getSimilar, haversineDistance, mapFacilities, recommendedFacilities, searchFacilities } from '../cloudflare-worker/src/index.js'
 
 async function readCsv(name) {
   const path = new URL(`../ai+ml/data/raw/${name}.csv`, import.meta.url)
@@ -79,49 +79,62 @@ export async function createLocalMapApi() {
   const located = services.filter(item => coordinates(item.latitude, item.longitude))
   const demand = buildDemand(rows, admissions)
 
-  function findMapFacilities(url) {
+  function selectFacilitiesByDistance(url, catalogue) {
     const params = url.searchParams
     const radius = numberOrNull(params.get('max_distance_km'))
-    const suburb = params.get('suburb')?.trim().toLowerCase()
-    const code = params.get('postcode')
-    let candidates = located
+    if (radius == null || radius <= 0) return { candidates: catalogue }
 
-    if (radius != null && radius > 0) {
-      const anchorLat = numberOrNull(params.get('user_lat'))
-      const anchorLng = numberOrNull(params.get('user_lng'))
-      const areas = suburb || code
-        ? locations.filter(row => (!suburb || row.suburb.toLowerCase() === suburb)
-          && (!code || postcode(row.postcode) === code)
-          && coordinates(numberOrNull(row.latitude), numberOrNull(row.longitude)))
-        : []
-      if (areas.length > 1 && coordinates(anchorLat, anchorLng)) {
-        const distanceToAnchor = row => haversineDistance(anchorLat, anchorLng, Number(row.latitude), Number(row.longitude))
-        areas.sort((a, b) => distanceToAnchor(a) - distanceToAnchor(b))
-      }
-      const area = areas[0]
-      const lat = numberOrNull(area?.latitude) ?? anchorLat
-      const lng = numberOrNull(area?.longitude) ?? anchorLng
-      if (coordinates(lat, lng)) {
-        candidates = located.filter(item => haversineDistance(lat, lng, item.latitude, item.longitude) <= radius)
-        if (area) {
-          params.delete('suburb')
-          params.delete('postcode')
-        }
-      }
+    const code = params.get('postcode')?.trim()
+    const keyword = params.get('keyword')?.trim().toLowerCase()
+    const suburb = params.get('suburb')?.trim().toLowerCase() || (!code ? keyword : '')
+    const areas = suburb || code
+      ? locations.filter(row => (!suburb || row.suburb.toLowerCase() === suburb)
+        && (!code || postcode(row.postcode) === code)
+        && coordinates(numberOrNull(row.latitude), numberOrNull(row.longitude)))
+      : []
+
+    if (suburb && !code && new Set(areas.map(row => `${row.state}-${postcode(row.postcode)}`)).size > 1) {
+      return { candidates: catalogue, distance_warning: 'More than one suburb matches. Choose a postcode to apply the distance filter.' }
     }
 
-    return mapFacilities(url, candidates, candidates.length, candidates.length)
+    const area = areas[0]
+    if (!area) {
+      return { candidates: catalogue, distance_warning: 'Choose a suburb or postcode to apply the distance filter.' }
+    }
+
+    params.delete('suburb')
+    params.delete('postcode')
+    if (suburb === keyword) params.delete('keyword')
+    const lat = Number(area.latitude)
+    const lng = Number(area.longitude)
+    const candidates = located.filter(item => haversineDistance(lat, lng, item.latitude, item.longitude) <= radius)
+    return { candidates, distance_applied: true }
   }
 
   return request => {
     if (request.method !== 'GET') return null
     const url = new URL(request.url)
     switch (url.pathname) {
-      case '/api/v1/facilities/map': return Response.json(findMapFacilities(url))
-      case '/api/v1/search/autocomplete':
-        return url.searchParams.get('view') === 'map' ? Response.json(autocomplete(url, located)) : null
+      case '/api/v1/facilities/recommended':
+        return Response.json(recommendedFacilities(url, services))
+      case '/api/v1/facilities/search': {
+        const { candidates, ...distance } = selectFacilitiesByDistance(url, services)
+        return Response.json({ ...searchFacilities(url, candidates), ...distance })
+      }
+      case '/api/v1/facilities/map': {
+        const { candidates, ...distance } = selectFacilitiesByDistance(url, located)
+        return Response.json({
+          ...mapFacilities(url, candidates, candidates.length, candidates.length),
+          ...distance,
+          available_overlays: ['demand'],
+        })
+      }
+      case '/api/v1/search/autocomplete': {
+        const view = url.searchParams.get('view')
+        return Response.json(autocomplete(url, view === 'map' ? located : services))
+      }
       case '/api/v1/heatmap/lga-boundaries': return new Response(boundaries, { headers: { 'Content-Type': 'application/geo+json' } })
-      case '/api/v1/heatmap/demand': return Response.json({ results: demand })
+      case '/api/v1/heatmap/demand': return Response.json({ results: demand, demand_measure: 'Recorded permanent admissions' })
       case '/api/v1/heatmap/crime':
         return Response.json({ available_years: [], results: [], message: 'Crime statistics are not available in this local dataset.' })
       case '/api/v1/heatmap/bushfire':

@@ -24,20 +24,18 @@
         <div class="how-step">STEP 2</div>
         <h3>Compare</h3>
         <p>
-          View available beds, estimated<br />
-          wait times, and facility features<br />
+          View bed capacity, estimated<br />
+          availability, and facility features<br />
           side by side.
         </p>
       </div>
 
       <div class="how-card">
-        <div class="how-icon">📞</div>
+        <div class="how-icon" aria-hidden="true">🔖</div>
         <div class="how-step">STEP 3</div>
-        <h3>Connect</h3>
-        <p>
-          Call the facility directly or<br />
-          request more information<br />
-          with one click.
+        <h3>Save</h3>
+        <p class="my-list-description">
+          Sign in to save facilities, keep contact notes, and track follow-up dates.
         </p>
       </div>
     </div>
@@ -128,6 +126,10 @@
   line-height: 1.6;
   color: #6b736f;
   font-family: var(--font-sans);
+}
+
+.my-list-description {
+  max-width: 28ch;
 }
 
 @media (max-width: 1024px) {

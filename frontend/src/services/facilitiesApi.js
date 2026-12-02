@@ -11,12 +11,7 @@ async function request(path, params = {}, options = {}) {
       url.searchParams.append(key, value)
     }
   })
-  const res = await fetch(url, {
-    signal: options.signal,
-    method: options.method || 'GET',
-    headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
-    body: options.body ? JSON.stringify(options.body) : undefined
-  })
+  const res = await fetch(url, { signal: options.signal })
   if (!res.ok) {
     let detail = ''
     try {
@@ -32,16 +27,16 @@ async function request(path, params = {}, options = {}) {
   return res.json()
 }
 
-export function searchFacilities(params = {}) {
-  return request('/api/v1/facilities/search', params)
+export function searchFacilities(params = {}, options = {}) {
+  return request('/api/v1/facilities/search', params, options)
 }
 
 export function getSearchAutocomplete(q, options = {}) {
   return request('/api/v1/search/autocomplete', { q, view: options.map ? 'map' : undefined }, options)
 }
 
-export function getAutocomplete(q) {
-  return request('/api/v1/search/autocomplete', { q })
+export function getCompareAutocomplete(q, options = {}) {
+  return request('/api/v1/search/autocomplete', { q, view: 'compare' }, options)
 }
 
 export async function getRecommendedFacilities(params = {}) {
@@ -58,13 +53,6 @@ export function getFacilityDetail(facilityId, options) {
 
 export function getSimilarFacilities(facilityId, limit = 4, options) {
   return request(`/api/v1/facilities/${encodeURIComponent(facilityId)}/similar`, { limit }, options)
-}
-
-export function estimateWaitTime(body) {
-  return request('/api/v1/waittime/estimate', {}, {
-    method: 'POST',
-    body
-  })
 }
 
 export function getHeatmapLgaBoundaries() {

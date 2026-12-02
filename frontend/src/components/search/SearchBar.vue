@@ -18,6 +18,7 @@
       </button>
 
       <button
+        v-if="matchAvailable"
         class="match-me-btn"
         :class="{ active: matchingActive, disabled: matchDisabled }"
         type="button"
@@ -46,11 +47,11 @@
         </li>
       </ul>
     </div>
-    <p v-if="!matchingActive && !matchDisabled" class="match-helper">
+    <p v-if="matchAvailable && !matchingActive && !matchDisabled" class="match-helper">
       <span aria-hidden="true">✦</span>
       Not sure where to start? Tap <strong class="match-helper-link" :class="{ disabled: matchDisabled }" @click="openMatchModal">Match Me</strong> to rank facilities by what matters most to you.
     </p>
-    <div v-else-if="!matchDisabled" class="match-summary">
+    <div v-else-if="matchAvailable && !matchDisabled" class="match-summary">
       <div class="summary-label">
         <span class="summary-icon" aria-hidden="true">✦</span>
         <span>Matched on your priorities:</span>
@@ -85,7 +86,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { getSearchAutocomplete } from '../../services/facilitiesApi'
 import { MATCH_PREFERENCES } from '../../constants/matchPreferences'
 
@@ -106,6 +107,8 @@ const props = defineProps({
     type: Object,
     default: null
   },
+  matchAvailable: Boolean,
+  distanceEnabled: Boolean,
   matchDisabled: {
     type: Boolean,
     default: false
@@ -154,6 +157,7 @@ watch(
 
 watch(inputValue, (val) => {
   clearTimeout(autocompleteTimer)
+  autocompleteController?.abort()
 
   if (selectingSuggestion) {
     selectingSuggestion = false
@@ -169,10 +173,8 @@ watch(inputValue, (val) => {
   emit('update:searchType', '')
 
   const q = val.trim()
-  if (!q) {
-    suggestions.value = []
-    return
-  }
+  suggestions.value = []
+  if (q.length < 2) return
 
   autocompleteTimer = setTimeout(() => {
     fetchSuggestions(q)
@@ -180,34 +182,37 @@ watch(inputValue, (val) => {
 })
 
 async function fetchSuggestions(q) {
-  if (autocompleteController) {
-    autocompleteController.abort()
-  }
-
-  autocompleteController = new AbortController()
-
+  const request = new AbortController()
+  autocompleteController = request
   try {
     const data = await getSearchAutocomplete(q, {
-      signal: autocompleteController.signal,
+      signal: request.signal,
       map: props.searchMap,
     })
+    if (request.signal.aborted) return
     suggestions.value = normalizeSuggestions(data)
     showSuggestions.value = true
-  } catch (err) {
-    if (err.name !== 'AbortError') {
+  } catch {
+    if (!request.signal.aborted) {
       suggestions.value = []
     }
   }
 }
 
+onBeforeUnmount(() => {
+  clearTimeout(autocompleteTimer)
+  autocompleteController?.abort()
+})
+
 function normalizeSuggestions(data) {
-  const values = [
-    ...toArray(data.facilities).map(item => makeSuggestion(item, 'Facility')),
+  const places = [
     ...toArray(data.suburbs).map(item => makeSuggestion(item, 'Suburb')),
     ...toArray(data.regions).map(item => makeSuggestion(item, 'Region')),
     ...toArray(data.region).map(item => makeSuggestion(item, 'Region')),
     ...toArray(data.postcodes).map(makePostcodeSuggestion)
   ]
+  const facilities = toArray(data.facilities).map(item => makeSuggestion(item, 'Facility'))
+  const values = props.distanceEnabled ? [...places, ...facilities] : [...facilities, ...places]
   const seen = new Set()
 
   return values
@@ -244,6 +249,15 @@ function makeSuggestion(item, type) {
     item?.postcode ||
     item?.label ||
     ''
+
+  if (type === 'Suburb' && value && item?.postcode) {
+    return {
+      value: `${value}, ${item.postcode}`,
+      searchValue: props.distanceEnabled ? String(item.postcode) : value,
+      type: 'Suburb',
+      searchType: props.distanceEnabled ? 'postcode' : 'suburb'
+    }
+  }
 
   return {
     value,

@@ -12,6 +12,8 @@
       v-model:search-type="searchType"
       :matching-active="matchingActive"
       :match-weights="matchWeights"
+      :match-available="matchingAvailable"
+      :distance-enabled="distanceFilterEnabled"
       :match-disabled="activeView === 'map'"
       :search-map="activeView === 'map'"
 
@@ -47,7 +49,7 @@
         :sort-by="sortBy"
         :viewMode="activeView"
         :matching-active="matchingActive"
-        @update:sortBy="sortBy = $event"
+        @update:sortBy="changeSort"
         @clear-match="clearMatching"
       />
 
@@ -70,6 +72,7 @@
       <div class="results-main">
         <div v-if="error" class="status-message error">{{ error }}</div>
         <div v-else-if="activeView === 'list' && !loading && totalResults === 0 && searchMessage" class="status-message">{{ searchMessage }}</div>
+        <p v-if="activeView === 'list' && sortWarning" class="status-message" role="status">{{ sortWarning }}</p>
         <div v-if="activeView === 'list' && matchingActive" class="match-thresholds" aria-label="Match score thresholds">
           <strong>Match thresholds:</strong>
           <span>Strong Match: 75%+</span>
@@ -89,6 +92,9 @@
           :search-query="searchQuery"
           :search-type="searchType"
           :selected-care-types="selectedCareTypes"
+          :selected-remoteness="selectedRemoteness"
+          :min-beds="minBeds"
+          :max-beds="maxBeds"
           :distance="distance"
           :distance-filter-enabled="distanceFilterEnabled"
           :user-lat="null"
@@ -122,7 +128,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, watch } from 'vue'
+import { ref, computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { searchFacilities } from '../services/facilitiesApi'
 import { mapFacilityCard } from '../utils/facilityMappers'
@@ -137,11 +143,13 @@ import PaginationBar from '../components/search/PaginationBar.vue'
 import PreferenceMatchModal from '../components/search/PreferenceMatchModal.vue'
 import FooterSection from '../components/FooterSection.vue'
 import CompareBar from '../components/CompareBar.vue'
+import { useLocationStore } from '../stores/locationStore'
 
 const compareBarRef = ref(null)
 
 const route = useRoute()
 const router = useRouter()
+const location = useLocationStore()
 
 const initialized = ref(false)
 const facilities = ref([])
@@ -152,6 +160,7 @@ const searchQuery = ref('')
 const searchType = ref('')
 const activeView = ref('list')
 const sortBy = ref('name')
+const sortWarning = ref('')
 
 const selectedCareTypes = ref([])
 const selectedRemoteness = ref('')
@@ -167,17 +176,20 @@ const focusLat = ref(null)
 const focusLng = ref(null)
 
 const currentPage = ref(1)
-const pageSize = 4
+const pageSize = 8
 const mapResultCount = ref(0)
 const totalResults = ref(0)
 const searchMessage = ref('')
 const matchModalOpen = ref(false)
 const matchWeights = ref(null)
+const matchingAvailable = ref(false)
 let applyingRouteState = false
 let syncingToRoute = false
+let facilityRequest
+let sortRevision = 0
 
 const matchingActive = computed(() => {
-  if (!matchWeights.value) return false
+  if (!matchingAvailable.value || !matchWeights.value) return false
   return Object.values(matchWeights.value).reduce((sum, value) => sum + Number(value || 0), 0) === 100
 })
 
@@ -200,9 +212,17 @@ const careTypeOptions = [
 ]
 
 async function fetchFacilities() {
+  facilityRequest?.abort()
+  const request = new AbortController()
+  facilityRequest = request
   loading.value = true
   error.value = ''
   distanceWarning.value = ''
+  sortWarning.value = ''
+  if (activeView.value !== 'list') {
+    loading.value = false
+    return
+  }
 
   try {
     const q = searchQuery.value.trim()
@@ -211,6 +231,16 @@ async function fetchFacilities() {
       limit: pageSize,
       offset: (currentPage.value - 1) * pageSize,
       sort_by: sortBy.value
+    }
+
+    if (sortBy.value === 'distance') {
+      if (Number.isFinite(location.userLat) && Number.isFinite(location.userLng)) {
+        params.user_lat = location.userLat
+        params.user_lng = location.userLng
+      } else {
+        params.sort_by = 'name'
+        sortWarning.value = 'Location is unavailable. Facilities are sorted A to Z.'
+      }
     }
 
     if (q !== '') {
@@ -245,24 +275,39 @@ async function fetchFacilities() {
       Object.assign(params, matchWeights.value)
     }
 
-    console.log('search params:', params)
-
-    const data = await searchFacilities(params)
-    console.log('search response:', data)
+    const data = await searchFacilities(params, { signal: request.signal })
+    if (request.signal.aborted) return
+    matchingAvailable.value = data.matching_available !== false
+    if (data.distance_warning) distanceWarning.value = data.distance_warning
 
     const rawFacilities = data.results || data.items || data.facilities || []
     facilities.value = rawFacilities.map(mapFacilityCard)
-    totalResults.value = data.total || facilities.value.length
+    totalResults.value = data.total ?? facilities.value.length
     searchMessage.value = data.message || ''
+    const lastPage = Math.max(1, Math.ceil(totalResults.value / pageSize))
+    if (currentPage.value > lastPage) {
+      currentPage.value = lastPage
+      syncStateToQuery()
+      return fetchFacilities()
+    }
   } catch (err) {
+    if (request.signal.aborted) return
     console.error('Failed to load facilities:', err)
     error.value = 'Failed to load facilities.'
     facilities.value = []
     totalResults.value = 0
     searchMessage.value = ''
   } finally {
-    loading.value = false
+    if (!request.signal.aborted) loading.value = false
   }
+}
+
+async function changeSort(value) {
+  const current = ++sortRevision
+  if (value === 'distance') await location.requestUserLocation()
+  if (current !== sortRevision) return
+  if (sortBy.value === value) fetchFacilities()
+  else sortBy.value = value
 }
 
 const startIndex = computed(() => {
@@ -288,6 +333,7 @@ function handleSearch() {
 }
 
 function resetFilters() {
+  sortRevision += 1
   searchQuery.value = ''
   searchType.value = ''
   selectedCareTypes.value = []
@@ -411,7 +457,8 @@ function applyQueryToState() {
   focusLat.value = route.query.focusLat ? Number(route.query.focusLat) : null
   focusLng.value = route.query.focusLng ? Number(route.query.focusLng) : null
 
-  currentPage.value = route.query.page ? Number(route.query.page) : 1
+  const page = Number(route.query.page)
+  currentPage.value = Number.isSafeInteger(page) && page > 0 ? page : 1
 }
 
 function syncStateToQuery() {
@@ -481,8 +528,13 @@ function normalizeCareTypes(value) {
 
 onMounted(async () => {
   applyQueryToState()
-  await fetchFacilities()
+  await nextTick()
   initialized.value = true
+  fetchFacilities()
+})
+onBeforeUnmount(() => {
+  sortRevision += 1
+  facilityRequest?.abort()
 })
 </script>
 

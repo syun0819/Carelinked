@@ -52,7 +52,7 @@ function withDistance(items, lat, lng) {
   }))
 }
 
-function searchFacilities(url, catalogue = facilities, pageSize = 20, maxPageSize = 100) {
+export function searchFacilities(url, catalogue = facilities, pageSize = 20, maxPageSize = 100) {
   const keyword = url.searchParams.get('keyword')
   const suburb = url.searchParams.get('suburb')
   const postcode = url.searchParams.get('postcode')
@@ -102,6 +102,7 @@ function searchFacilities(url, catalogue = facilities, pageSize = 20, maxPageSiz
   return {
     total,
     results: page,
+    matching_available: false,
     message: total === 0 ? 'No facilities found. Try adjusting your search criteria.' : null
   }
 }
@@ -127,11 +128,11 @@ export function mapFacilities(url, catalogue = facilities, pageSize = 20, maxPag
   }
 }
 
-function recommendedFacilities(url) {
+export function recommendedFacilities(url, catalogue = facilities) {
   const limit = Math.min(toNumber(url.searchParams.get('limit'), 6), 20)
   const userLat = toNumber(url.searchParams.get('user_lat'))
   const userLng = toNumber(url.searchParams.get('user_lng'))
-  const results = withDistance([...facilities], userLat, userLng)
+  const results = withDistance([...catalogue], userLat, userLng)
     .sort((a, b) => {
       if (userLat != null && userLng != null) {
         return (a.distance_km ?? Number.MAX_SAFE_INTEGER) - (b.distance_km ?? Number.MAX_SAFE_INTEGER)
@@ -166,10 +167,12 @@ export function getSimilar(id, url, catalogue = facilities) {
 export function autocomplete(url, catalogue = facilities) {
   const q = String(url.searchParams.get('q') || '').trim()
   if (q.length < 2) return { facilities: [], suburbs: [], postcodes: [] }
+  const compare = url.searchParams.get('view') === 'compare'
   const matches = catalogue.filter(item =>
     includesText(item.service_name, q) ||
     includesText(item.physical_suburb, q) ||
-    includesText(item.physical_post_code, q)
+    includesText(item.physical_post_code, q) ||
+    (compare && includesText(item.provider_name, q))
   )
   const suburbs = new Map()
   const postcodes = new Map()

@@ -4,7 +4,7 @@
     <div class="picker-hero">
       <div class="picker-badge">✦ SIDE-BY-SIDE COMPARISON</div>
       <h1 class="picker-title">Compare aged care facilities</h1>
-      <p class="picker-subtitle">Pick <strong>2 facilities</strong> below to compare wait times, ratings, staffing and compliance side-by-side.</p>
+      <p class="picker-subtitle">Pick <strong>2 facilities</strong> to compare care types, bed capacity and any available ratings side by side.</p>
     </div>
 
     <div class="slot-cards">
@@ -23,7 +23,7 @@
             <div class="slot-filled-img-wrap">
               <span class="slot-num-badge-filled">{{ idx + 1 }}</span>
               <button class="slot-remove-btn" @click="$emit('remove-facility', facilities[idx].id)" aria-label="Remove facility">×</button>
-              <img :src="facilities[idx].image" :alt="facilities[idx].name" class="slot-thumb" />
+              <FacilityPhoto :facility="facilities[idx]" class="slot-thumb" />
             </div>
             <div class="slot-info">
               <div class="slot-name">{{ facilities[idx].name }}</div>
@@ -48,7 +48,7 @@
           </div>
 
           <div class="slot-card-title">Choose {{ idx === 0 ? 'first' : 'second' }} facility</div>
-          <div class="slot-card-desc">Search by name, suburb or provider to add it to your comparison.</div>
+          <div class="slot-card-desc">Search by name, suburb, postcode or provider.</div>
 
           <div class="slot-search-area">
             <div class="slot-search-wrap">
@@ -56,6 +56,8 @@
               <input
                 v-model="slots[idx].query"
                 class="slot-search-input"
+                :aria-label="`Search for facility ${idx + 1}`"
+                :disabled="slots[idx].adding"
                 placeholder="Search facilities..."
                 @input="$emit('slot-search', idx)"
               />
@@ -82,10 +84,11 @@
                     {{ r.suburb }}, {{ r.state }}
                   </div>
                 </div>
-                <button class="dropdown-add-btn" @click.stop="$emit('add-from-slot', idx, r)">+</button>
+                <button class="dropdown-add-btn" type="button" :aria-label="`Add ${r.name} to comparison`"
+                  @click.stop="$emit('add-from-slot', idx, r)">+</button>
               </div>
             </div>
-            <p v-else-if="slots[idx].query && !slots[idx].loading" class="slot-no-results">No results found.</p>
+            <p v-if="slots[idx].message" class="slot-no-results" role="status">{{ slots[idx].message }}</p>
           </div>
         </template>
       </div>
@@ -110,6 +113,8 @@
 </template>
 
 <script setup>
+import FacilityPhoto from './FacilityPhoto.vue'
+
 defineProps({
   slots: { type: Array, required: true },
   facilities: { type: Array, required: true }
@@ -413,9 +418,6 @@ defineEmits(['slot-search', 'add-from-slot', 'go-back', 'clear-selection', 'remo
 .slot-thumb {
   width: 100%;
   height: 200px;
-  object-fit: cover;
-  border-radius: 0;
-  display: block;
 }
 
 .slot-num-badge-filled {

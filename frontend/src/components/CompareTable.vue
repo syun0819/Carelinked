@@ -36,6 +36,8 @@
           <input
             v-model="slots[activeAddSlot].query"
             class="slot-search-input"
+            aria-label="Search for another facility"
+            :disabled="slots[activeAddSlot].adding"
             :placeholder="'Search facility ' + nextFacilityNumber + '…'"
             @input="$emit('slot-search', activeAddSlot)"
           />
@@ -47,7 +49,7 @@
             v-for="r in slots[activeAddSlot].results"
             :key="r.id"
             class="slot-dropdown-item"
-            @click="showAddPanel = false; $emit('add-from-add-panel', r)"
+            @click="$emit('add-from-add-panel', r)"
           >
             <div class="dropdown-icon">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -62,10 +64,11 @@
                 {{ r.suburb }}, {{ r.state }}
               </div>
             </div>
-            <button class="dropdown-add-btn" @click.stop="showAddPanel = false; $emit('add-from-add-panel', r)">+</button>
+            <button class="dropdown-add-btn" type="button" :aria-label="`Add ${r.name} to comparison`"
+              @click.stop="$emit('add-from-add-panel', r)">+</button>
           </div>
         </div>
-        <p v-else-if="slots[activeAddSlot].query && !slots[activeAddSlot].loading" class="slot-no-results">No results found.</p>
+        <p v-if="slots[activeAddSlot].message" class="slot-no-results" role="status">{{ slots[activeAddSlot].message }}</p>
       </div>
     </div>
 
@@ -85,7 +88,7 @@
               <button class="remove-btn" @click="$emit('remove-facility', f.id)" aria-label="Remove">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
-              <img :src="f.image" :alt="f.name" class="facility-thumb" />
+              <FacilityPhoto :facility="f" class="facility-thumb" />
               <div class="facility-name">{{ f.name }}</div>
               <div class="facility-location">{{ f.suburb }}, {{ f.state }} {{ f.postcode }}</div>
             </div>
@@ -472,7 +475,8 @@
         <tr>
           <td class="label-cell"></td>
           <td v-for="f in facilities" :key="f.id" class="data-cell footer-cell">
-            <button class="view-btn" @click="$emit('go-to-detail', f.id)">View full details</button>
+            <button class="view-btn" type="button" @click="$emit('go-to-detail', f.id)">View full details</button>
+            <SaveFacilityButton v-if="myListEnabled" :facility="f" class="compare-save" />
           </td>
         </tr>
       </tfoot>
@@ -483,6 +487,9 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import FacilityPhoto from './FacilityPhoto.vue'
+import SaveFacilityButton from './SaveFacilityButton.vue'
+import { myListEnabled } from '../constants/myListFeatures'
 
 const props = defineProps({
   facilities: { type: Array, required: true },
@@ -511,7 +518,7 @@ const collapsedSections = ref(new Set([
 
 const fieldInfo = {
   careType: 'The type of aged care service offered, such as residential care.',
-  availability: 'Bed availability estimation based on current occupancy data. Indicates how likely a place is available at this facility.',
+  availability: 'Estimated bed availability. Confirm current vacancies directly with the provider.',
   overallRating: 'The overall star rating summarising quality, care, staffing and compliance signals.',
   residentExperienceRating: 'A rating based on resident experience feedback, including how residents feel about daily life and care.',
   staffingRating: 'A star rating that reflects staffing performance and care minute information.',
@@ -914,6 +921,7 @@ col.col-label { width: 160px; }
 
 .remove-btn {
   position: absolute;
+  z-index: 1;
   top: 12px;
   right: 12px;
   width: 26px;
@@ -932,8 +940,7 @@ col.col-label { width: 160px; }
 .facility-thumb {
   width: 100%;
   height: 140px;
-  flex: 0 0 140px;
-  object-fit: cover;
+  flex-shrink: 0;
   border-radius: 10px;
 }
 
@@ -1127,7 +1134,23 @@ tfoot tr td {
   border-top: 1px solid #ece9e3;
 }
 
-.footer-cell { padding: 18px 20px; }
+.footer-cell { padding: 18px 20px; vertical-align: top; }
+
+.compare-save {
+  --save-facility-min-height: 44px;
+  --save-facility-padding: .4rem .6rem;
+  --save-facility-line-height: 1.3;
+  margin-top: .45rem;
+  font-size: 14px;
+}
+
+.compare-save :deep(.save-facility-button) {
+  width: 100%;
+  border-radius: 999px;
+  font-size: inherit;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 
 .view-btn {
   width: 100%;
@@ -1326,6 +1349,7 @@ tfoot tr td {
   /* Footer buttons */
   .footer-cell { padding: 12px 8px; }
   .view-btn { font-size: 12px; padding: 8px 8px; }
+  .compare-save { font-size: 12px; }
 
   .compare-section-toggle { min-height: 42px; font-size: 13px; padding: 0 14px; }
 }
@@ -1370,6 +1394,7 @@ tfoot tr td {
   .compliance-badge { font-size: 10px; padding: 2px 7px; }
   .footer-cell { padding: 10px 6px; }
   .view-btn { font-size: 11px; padding: 7px 6px; }
+  .compare-save { --save-facility-padding: .35rem .3rem; font-size: 11px; }
 
   .compare-section-toggle { min-height: 40px; font-size: 12px; padding: 0 10px; }
 }

@@ -5,6 +5,7 @@
       <div class="overlay-bar-left">
         <span class="overlay-label">Overlay</span>
         <button
+          v-if="availableOverlays.includes('environmental')"
           class="overlay-btn"
           :class="{ active: activeOverlay === 'environmental' }"
           :disabled="overlayLoading"
@@ -30,6 +31,7 @@
           Demand
         </button>
         <button
+          v-if="availableOverlays.includes('crime')"
           class="overlay-btn"
           :class="{ active: activeOverlay === 'crime' }"
           :disabled="overlayLoading"
@@ -43,6 +45,7 @@
           Crime
         </button>
         <button
+          v-if="availableOverlays.includes('heatrisk')"
           class="overlay-btn"
           :class="{ active: activeOverlay === 'heatrisk' }"
           :disabled="overlayLoading"
@@ -55,11 +58,12 @@
           Heat Risk
         </button>
       </div>
-      <span class="overlay-hint">Only one overlay allowed</span>
+      <span v-if="availableOverlays.length > 1" class="overlay-hint">Only one overlay at a time</span>
     </div>
 
     <div v-if="loading" class="map-state">Loading map...</div>
     <div v-else-if="error" class="map-state error">{{ error }}</div>
+    <p v-if="distanceNotice" class="overlay-notice" role="status">{{ distanceNotice }}</p>
     <p v-if="overlayNotice" class="overlay-notice" role="status">{{ overlayNotice }}</p>
     <div v-show="!loading && !error" class="map-wrapper">
       <div
@@ -222,7 +226,7 @@
         <!-- Availability legend — always shown -->
         <div class="map-legend" aria-label="Availability legend">
           <div class="legend-title">
-            Facility Availability
+            Estimated Availability
             <svg width="11" height="11" viewBox="0 0 16 16" fill="#5e706a" aria-hidden="true">
               <path d="M8 1a5 5 0 0 0-5 5c0 3.5 5 9 5 9s5-5.5 5-9a5 5 0 0 0-5-5zm0 6.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
             </svg>
@@ -260,6 +264,9 @@ import { getMapFacilities, getHeatmapDemand, getHeatmapBushfire, getHeatmapCrime
 import { mapFacilityMarker } from '../utils/facilityMappers'
 
 const props = defineProps({
+  selectedRemoteness: { type: String, default: '' },
+  minBeds: { type: Number, default: null },
+  maxBeds: { type: Number, default: null },
   searchQuery: {
     type: String,
     default: ''
@@ -305,6 +312,8 @@ const props = defineProps({
 const mapEl = ref(null)
 const loading = ref(false)
 const error = ref('')
+const distanceNotice = ref('')
+const availableOverlays = ref([])
 const hasSearched = ref(false)
 const visibleCount = ref(0)
 
@@ -382,11 +391,12 @@ function buildParams() {
     }
   }
 
-  if (props.distanceFilterEnabled && props.distance != null) {
+  if (props.selectedRemoteness) params.abs_remoteness = props.selectedRemoteness
+  if (props.minBeds > 0) params.min_beds = props.minBeds
+  if (props.maxBeds > 0) params.max_beds = props.maxBeds
+
+  if (q && props.distanceFilterEnabled && props.distance != null) {
     params.max_distance_km = props.distance
-    const center = map?.getCenter()
-    params.user_lat = props.userLat ?? center?.lat
-    params.user_lng = props.userLng ?? center?.lng
   }
 
   return params
@@ -585,12 +595,17 @@ async function fetchMarkers() {
   markerRequest = controller
   loading.value = true
   error.value = ''
+  distanceNotice.value = props.distanceFilterEnabled && !props.searchQuery.trim()
+    ? 'Choose a suburb or postcode to apply the distance filter.'
+    : ''
 
   try {
     const params = buildParams()
     const hasLocationQuery = Boolean(params.keyword || params.postcode || params.suburb || params.region)
     const data = await getMapFacilities(params, { signal: controller.signal })
     if (controller.signal.aborted || !map) return
+    availableOverlays.value = data.available_overlays ?? ['environmental', 'demand', 'crime', 'heatrisk']
+    if (data.distance_warning) distanceNotice.value = data.distance_warning
     const facilities = (data.results || []).map(mapFacilityMarker)
     const positions = facilities.filter(item => item.latitude != null && item.longitude != null)
       .map(item => [item.latitude, item.longitude])
@@ -600,7 +615,7 @@ async function fetchMarkers() {
     if (hasFocusCoordinates()) {
       focusMapOnSelectedFacility()
     } else if ((hasLocationQuery || params.max_distance_km) && positions.length) {
-      if (params.keyword || positions.length === 1) {
+      if ((params.keyword && !data.distance_applied) || positions.length === 1) {
         map.setView(positions[0], 15, { animate: false })
       } else {
         map.fitBounds(L.latLngBounds(positions).pad(0.2), { animate: false, maxZoom: 15 })
@@ -743,7 +758,7 @@ async function toggleOverlay(name) {
       const demandForFeature = feature => byCode.get(String(feature.properties.lga_code ?? feature.properties.lga_code_2021))
         ?? byName.get(normalizeLgaName(getFeatureLgaName(feature)))
       const validRatios = apiData.results.map(r => r.ratio).filter(v => v != null)
-      const nationalAvg = validRatios.length
+      const averageAreaRatio = validRatios.length
         ? validRatios.reduce((a, b) => a + b, 0) / validRatios.length
         : null
       const sorted = validRatios.slice().sort((a, b) => a - b)
@@ -770,12 +785,12 @@ async function toggleOverlay(name) {
             return
           }
           const ratioLabel = d.ratio != null ? d.ratio.toFixed(2) : 'N/A'
-          const comparison = nationalAvg != null && d.ratio != null
-            ? (d.ratio >= nationalAvg ? '▲ Above national average' : '▼ Below national average')
+          const comparison = averageAreaRatio != null && d.ratio != null
+            ? (d.ratio >= averageAreaRatio ? '▲ At or above the average for areas with data' : '▼ Below the average for areas with data')
             : ''
           layer.bindTooltip(
             `<b>${lgaName}</b><br>` +
-            `Demand: ${d.demand.toLocaleString()}<br>` +
+            `${escapeHtml(apiData.demand_measure || 'Demand')}: ${d.demand.toLocaleString()}<br>` +
             `Bed capacity: ${d.supply.toLocaleString()}<br>` +
             `Supply/Demand ratio: ${ratioLabel}<br>` +
             `${comparison}`,
@@ -893,7 +908,8 @@ onMounted(async () => {
 })
 
 watch(
-  () => [props.searchQuery, props.searchType, props.selectedCareTypes, props.distance, props.distanceFilterEnabled],
+  () => [props.searchQuery, props.searchType, props.selectedCareTypes, props.selectedRemoteness,
+    props.minBeds, props.maxBeds, props.distance, props.distanceFilterEnabled],
   async () => {
     await fetchMarkers()
   },

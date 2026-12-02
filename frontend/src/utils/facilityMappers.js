@@ -1,7 +1,3 @@
-import facilityExampleImage from '../assets/facility_example.jpg'
-
-const DEFAULT_IMAGE = facilityExampleImage
-
 export function mapFacilityCard(item) {
   return {
     id: item.id,
@@ -13,13 +9,13 @@ export function mapFacilityCard(item) {
     provider: item.provider_name || '',
     acpr: item.aged_care_planning_region || '',
     remoteness: item.abs_remoteness || '',
-    totalBeds: item.residential_places ?? 0,
+    totalBeds: item.residential_places ?? null,
     bedAvailability: item.availability_group || 'Unknown',
     distance: item.distance_km ?? null,
     matchScore: item.match_score ?? null,
     matchCategory: item.match_category ?? null,
 
-    image: DEFAULT_IMAGE,
+    image: item.image_url || '',
   }
 }
 
@@ -35,7 +31,7 @@ export function mapFacilityDetail(item) {
     provider: item.provider_name || '',
     acpr: item.aged_care_planning_region || '',
     remoteness: item.abs_remoteness || '',
-    totalBeds: item.residential_places ?? 0,
+    totalBeds: item.residential_places ?? null,
     restorativeCarePlaces: item.restorative_care_places ?? 0,
     bedAvailability: item.availability_group || 'Unknown',
     latitude: item.latitude ?? null,
@@ -72,7 +68,7 @@ export function mapFacilityDetail(item) {
     rnMinutesMet: item.rn_minutes_met ?? null,
     totalMinutesMet: item.total_minutes_met ?? null,
 
-    image: DEFAULT_IMAGE,
+    image: item.image_url || '',
   }
 }
 
@@ -83,7 +79,7 @@ export function mapFacilityMarker(item) {
     latitude: item.latitude ?? null,
     longitude: item.longitude ?? null,
     careType: item.care_type || '',
-    totalBeds: item.residential_places ?? 0,
+    totalBeds: item.residential_places ?? null,
     provider: item.provider_name || '',
     suburb: item.physical_suburb || '',
     postcode: item.physical_post_code || '',

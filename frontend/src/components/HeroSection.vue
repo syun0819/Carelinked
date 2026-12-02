@@ -8,16 +8,16 @@
         </h1>
         <p class="hero-description">
             Search residential aged care services across Australia.
-            See available beds, expected wait times, and funding options in one place.
+            Browse care services, estimated bed availability and historical wait time benchmarks.
         </p>
 
         <div class="hero-actions">
           <div class="hero-cta-row">
             <button class="primary-btn" @click="goToFindBed">
-              Find available care
+              Find care
             </button>
             <button class="secondary-btn" @click="goToWaitEstimator">
-              Estimate wait time
+              See wait time benchmarks
             </button>
           </div>
           <p class="care-tags-label">Or browse by Care Type</p>

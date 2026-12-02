@@ -1,11 +1,7 @@
 <template>
   <article class="facility-card" :class="{ 'card-selected': isInCompare }">
     <div class="facility-image-wrap">
-      <img
-        :src="facility.image"
-        :alt="facility.name"
-        class="facility-image"
-      />
+      <FacilityPhoto :facility="facility" class="facility-image" />
       <button
         class="compare-toggle"
         :class="{ selected: isInCompare }"
@@ -39,9 +35,7 @@
           </p>
 
           <div class="tag-row">
-            <span v-if="facility.careType" class="tag-chip" :class="careTypeClass">
-              {{ facility.careType }}
-            </span>
+            <CareTypeBadge :care-type="facility.careType" />
           </div>
         </div>
 
@@ -52,11 +46,11 @@
           <div class="metric-value" :class="availabilityClass">
             {{ availabilityLevel || 'N/A' }}
           </div>
-          <div class="metric-caption">AVAILABILITY</div>
+          <div class="metric-caption">ESTIMATED AVAILABILITY</div>
         </div>
 
         <div class="metric-block">
-          <div class="metric-value beds-value">{{ facility.totalBeds ?? 0 }}</div>
+          <div class="metric-value beds-value">{{ facility.totalBeds ?? 'N/A' }}</div>
           <div class="metric-caption">TOTAL BEDS</div>
         </div>
       </div>
@@ -85,6 +79,8 @@
 import { computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useCompareStore } from '../stores/compareStore'
+import FacilityPhoto from './FacilityPhoto.vue'
+import CareTypeBadge from './CareTypeBadge.vue'
 import SaveFacilityButton from './SaveFacilityButton.vue'
 import { myListEnabled } from '../constants/myListFeatures'
 
@@ -157,19 +153,6 @@ const displayAddress = computed(() => {
   }
 
   return `${props.facility.address}, ${locationText}`
-})
-
-const careTypeClass = computed(() => {
-  const type = (props.facility.careType || '').toLowerCase()
-
-  if (type.includes('residential')) return 'tag-residential'
-  if (type.includes('home care') || type.includes('hcp')) return 'tag-home-care'
-  if (type.includes('transition')) return 'tag-transition'
-  if (type.includes('restorative') || type.includes('strc')) return 'tag-restorative'
-  if (type.includes('multi-purpose')) return 'tag-multi-purpose'
-  if (type.includes('aboriginal') || type.includes('torres strait')) return 'tag-indigenous'
-
-  return 'tag-default'
 })
 
 const availabilityClass = computed(() => {
@@ -263,8 +246,6 @@ const availabilityClass = computed(() => {
 .facility-image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 .facility-body {
@@ -370,52 +351,6 @@ const availabilityClass = computed(() => {
   margin-top: auto;
   margin-bottom: 0;
   flex-wrap: wrap;
-}
-
-.tag-chip {
-  background: #eef5ef;
-  color: #4f6f60;
-  border-radius: 999px;
-  padding: 6px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.tag-residential {
-  background: #e4efe8;
-  color: #376c57;
-}
-
-.tag-home-care {
-  background: #e7eff5;
-  color: #416987;
-}
-
-.tag-transition {
-  background: #f0ebf9;
-  color: #6752a1;
-}
-
-.tag-restorative {
-  background: #f7eadf;
-  color: #9a6228;
-}
-
-.tag-multi-purpose {
-  background: #ecefe7;
-  color: #617053;
-}
-
-.tag-indigenous {
-  background: #f3e8dc;
-  color: #8a5931;
-}
-
-.tag-default {
-  background: #eef5ef;
-  color: #4f6f60;
 }
 
 .metrics-row {

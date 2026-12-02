@@ -13,20 +13,7 @@
       </nav>
 
       <div class="detail-layout">
-        <!-- Full-width image carousel -->
-        <div class="detail-image-wrapper">
-          <button v-if="!fromCase" class="carousel-btn prev" aria-label="Previous image">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 18l-6-6 6-6"/>
-            </svg>
-          </button>
-          <img :src="facility.image" :alt="fromCase ? '' : facility.name" class="detail-image" />
-          <button v-if="!fromCase" class="carousel-btn next" aria-label="Next image">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 18l6-6-6-6"/>
-            </svg>
-          </button>
-        </div>
+        <FacilityPhoto :facility="facility" loading="eager" class="detail-image" />
 
         <div class="detail-main">
           <!-- Nav + content -->
@@ -143,7 +130,7 @@
 
           <div class="sidebar-card">
             <h3 class="sidebar-title">What You Can Do</h3>
-            <SaveFacilityButton v-if="myListEnabled && !fromCase" :key="facility.id" :facility="facility" />
+            <SaveFacilityButton v-if="myListEnabled && !fromCase" :key="facility.id" :facility="facility" sidebar />
             <button v-if="!fromCase" class="action-btn" @click="addToCompare">
               <svg class="action-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="3" width="7" height="7" rx="1"/>
@@ -217,6 +204,7 @@ import Header from '../components/Header.vue'
 import FooterSection from '../components/FooterSection.vue'
 import CompareBar from '../components/CompareBar.vue'
 import FacilityCard from '../components/FacilityCard.vue'
+import FacilityPhoto from '../components/FacilityPhoto.vue'
 import SaveFacilityButton from '../components/SaveFacilityButton.vue'
 import { myListEnabled } from '../constants/myListFeatures'
 import SummarySection from '../components/facilityDetail/SummarySection.vue'
@@ -498,15 +486,8 @@ const addToCompare = () => {
 .detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 2.15fr) minmax(240px, 0.75fr);
-  grid-template-rows: auto auto auto;
   gap: 24px;
   align-items: start;
-}
-
-/* Image spans full width (row 1) */
-.detail-image-wrapper {
-  grid-column: 1 / -1;
-  grid-row: 1;
 }
 
 .detail-main {
@@ -514,7 +495,6 @@ const addToCompare = () => {
   flex-direction: column;
   gap: 0;
   grid-column: 1;
-  grid-row: 2;
 }
 
 .detail-sidebar {
@@ -522,63 +502,24 @@ const addToCompare = () => {
   flex-direction: column;
   gap: 18px;
   grid-column: 2;
-  grid-row: 2;
 }
 
 .similar-section {
   grid-column: 1 / -1;
-  grid-row: 3;
   margin-top: 0;
 }
 
-/* ── Image carousel ── */
-.detail-image-wrapper {
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #e8e2d8;
-  border: 1px solid #e1dbd1;
-  grid-column: 1 / -1;
-  grid-row: 1;
-}
-
 .detail-image {
+  grid-column: 1 / -1;
   width: 100%;
   height: 380px;
-  object-fit: cover;
-  display: block;
+  border-radius: 12px;
+  border: 1px solid #e1dbd1;
 }
 
-.carousel-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.88);
-  color: #22332e;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-  box-shadow: 0 1px 6px rgba(0,0,0,0.18);
-  transition: background 0.15s;
+.detail-image.facility-photo--representative {
+  height: clamp(145px, 24vw, 250px);
 }
-
-.carousel-btn:hover {
-  background: #fff;
-}
-
-.carousel-btn svg {
-  width: 18px;
-  height: 18px;
-}
-
-.carousel-btn.prev { left: 14px; }
-.carousel-btn.next { right: 14px; }
 
 /* ── Below image: nav + content ── */
 .main-below-image {
@@ -813,7 +754,8 @@ const addToCompare = () => {
 }
 
 /* ── Action buttons ── */
-.action-btn {
+.action-btn,
+.sidebar-card :deep(.action-btn) {
   width: 100%;
   background: #fff;
   border: 1px solid #d8dcd7;
@@ -826,15 +768,29 @@ const addToCompare = () => {
   display: flex;
   align-items: center;
   gap: 10px;
+  text-align: left;
+  text-decoration: none;
   transition: background 0.15s, border-color 0.15s;
 }
 
-.action-btn:hover {
+.action-btn:hover,
+.sidebar-card :deep(.action-btn:hover:not(:disabled)) {
   background: #f3f0ea;
   border-color: #c4c9c5;
 }
 
-.action-btn-icon {
+.sidebar-card :deep(.saved-facility-link) {
+  color: #245943;
+  background: #edf5f0;
+  border-color: #a6bcb1;
+}
+
+.sidebar-card :deep(.action-btn:disabled) {
+  cursor: wait;
+}
+
+.action-btn-icon,
+.sidebar-card :deep(.action-btn-icon) {
   width: 15px;
   height: 15px;
   flex: 0 0 auto;
@@ -902,7 +858,6 @@ const addToCompare = () => {
     flex-direction: column;
   }
 
-  .detail-image-wrapper { order: 1; width: 100%; }
   .detail-main { order: 2; width: 100%; }
   .detail-sidebar { order: 3; width: 100%; }
   .similar-section { order: 4; width: 100%; }

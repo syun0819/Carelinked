@@ -1,37 +1,44 @@
 <template>
-  <div class="pagination">
+  <nav v-if="totalPages > 1" class="pagination" aria-label="Pagination">
 
     <!-- 上一頁 -->
     <button
+      type="button"
+      aria-label="Previous page"
       :disabled="currentPage === 1"
       @click="changePage(currentPage - 1)"
     >
       ‹
     </button>
 
-    <span v-if="visiblePages[0] > 1">...</span>
+    <span v-if="visiblePages[0] > 1" aria-hidden="true">...</span>
 
     <button
       v-for="page in visiblePages"
       :key="page"
+      type="button"
+      :aria-label="`Page ${page}`"
+      :aria-current="page === currentPage ? 'page' : undefined"
       :class="{ 'active-page': page === currentPage }"
       @click="changePage(page)"
     >
       {{ page }}
     </button>
 
-    <span v-if="visiblePages[visiblePages.length - 1] < totalPages">
+    <span v-if="visiblePages[visiblePages.length - 1] < totalPages" aria-hidden="true">
       ...
     </span>
 
     <button
+      type="button"
+      aria-label="Next page"
       :disabled="currentPage === totalPages"
       @click="changePage(currentPage + 1)"
     >
       ›
     </button>
 
-  </div>
+  </nav>
 </template>
 
 <script setup>
@@ -50,31 +57,10 @@ const totalPages = computed(() => {
 })
 
 const visiblePages = computed(() => {
-  const pages = []
-  const maxVisible = 9   
-
-  if (totalPages.value <= maxVisible) {
-    for (let i = 1; i <= totalPages.value; i++) {
-      pages.push(i)
-    }
-  } else {
-    let start = Math.max(1, props.currentPage - 5)
-    let end = Math.min(totalPages.value, props.currentPage + 4)
-
-    if (end - start < maxVisible - 1) {
-      if (start === 1) {
-        end = start + maxVisible - 1
-      } else if (end === totalPages.value) {
-        start = end - maxVisible + 1
-      }
-    }
-
-    for (let i = start; i <= end; i++) {
-      pages.push(i)
-    }
-  }
-
-  return pages
+  const visibleCount = Math.min(totalPages.value, 9)
+  const centeredStart = props.currentPage - Math.floor(visibleCount / 2)
+  const start = Math.max(1, Math.min(centeredStart, totalPages.value - visibleCount + 1))
+  return Array.from({ length: visibleCount }, (_, index) => start + index)
 })
 
 function changePage(page) {
