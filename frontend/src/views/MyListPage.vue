@@ -7,7 +7,6 @@ import CompareBar from '../components/CompareBar.vue'
 import PaginationBar from '../components/search/PaginationBar.vue'
 import { caseRequest, contactStatuses } from '../services/casesApi'
 import { savePendingFacility } from '../services/savedFacilities'
-import { onlineMyList } from '../constants/myListFeatures'
 import { useListAccountStore } from '../stores/listAccountStore'
 import { useCompareStore } from '../stores/compareStore'
 
@@ -218,7 +217,6 @@ async function remove(item) {
         <RouterLink class="list-button primary" to="/find-bed">Find Care</RouterLink>
       </div>
     </header>
-    <p v-if="onlineMyList">Portfolio demo. Use sample contact notes.</p>
     <p v-if="error" class="list-error" role="alert">{{ error }}</p>
     <button v-if="pendingFailed && !loading" class="list-button" type="button" @click="load">Retry saving facility</button>
     <p v-if="notice" class="list-notice" role="status">{{ notice }}</p>
