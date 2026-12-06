@@ -49,13 +49,13 @@ async function save() {
       <svg v-if="sidebar" class="action-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="m5 12 4 4L19 6" />
       </svg>
-      {{ sidebar ? 'Saved to My List' : 'View My List' }}
+      {{ sidebar ? 'Saved to My List' : 'Saved · View My List' }}
     </RouterLink>
     <button v-else :class="buttonClass" type="button" :disabled="saving" @click="save">
       <svg v-if="sidebar" class="action-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M6 4h12v16l-6-4-6 4z" />
       </svg>
-      {{ saving ? 'Saving…' : sidebar ? 'Save facility' : 'Save' }}
+      {{ saving ? 'Saving…' : 'Save facility' }}
     </button>
     <p v-if="error" class="save-error" role="alert">{{ error }}</p>
   </div>
