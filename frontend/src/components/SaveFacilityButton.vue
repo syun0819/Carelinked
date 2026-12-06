@@ -14,14 +14,6 @@ const error = ref('')
 const facilityKey = computed(() => String(props.facility.id))
 const saved = computed(() => listAccount.savedFacilityKeys.has(facilityKey.value))
 const saving = computed(() => listAccount.savingFacilityKeys.has(facilityKey.value))
-const checking = computed(() => listAccount.savedFacilitiesStatus === 'checking')
-const checkFailed = computed(() => listAccount.savedFacilitiesStatus === 'error')
-const buttonLabel = computed(() => {
-  if (saving.value) return 'Saving…'
-  if (checking.value) return 'Checking saved status…'
-  if (checkFailed.value) return 'Retry saved status check'
-  return 'Save facility'
-})
 const buttonClass = computed(() => props.sidebar ? 'action-btn' : 'save-facility-button')
 
 watch(() => listAccount.account?.email, () => {
@@ -31,11 +23,6 @@ watch(() => listAccount.account?.email, () => {
 
 async function save() {
   error.value = ''
-  if (checkFailed.value) {
-    await listAccount.refreshSavedFacilities()
-    return
-  }
-
   const facility = {
     facilityKey: facilityKey.value,
     name: props.facility.name,
@@ -56,35 +43,36 @@ async function save() {
 </script>
 
 <template>
-  <div class="save-facility" :class="{ 'save-facility-sidebar': sidebar }">
+  <div class="save-facility">
     <RouterLink v-if="saved" :class="[buttonClass, 'saved-facility-link']"
       :to="{ name: 'MyList', query: { facility: facilityKey } }">
       <svg v-if="sidebar" class="action-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="m5 12 4 4L19 6" />
       </svg>
-      {{ sidebar ? 'Saved to My List' : 'Saved · View My List' }}
+      {{ sidebar ? 'Saved to My List' : 'View My List' }}
     </RouterLink>
-    <button v-else :class="buttonClass" type="button" :disabled="saving || checking" @click="save">
+    <button v-else :class="buttonClass" type="button" :disabled="saving" @click="save">
       <svg v-if="sidebar" class="action-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M6 4h12v16l-6-4-6 4z" />
       </svg>
-      {{ buttonLabel }}
+      {{ saving ? 'Saving…' : sidebar ? 'Save facility' : 'Save' }}
     </button>
     <p v-if="error" class="save-error" role="alert">{{ error }}</p>
   </div>
 </template>
 
 <style scoped>
-.save-facility { align-self: flex-start; }
-.save-facility-sidebar { align-self: stretch; }
+.save-facility { min-width: 0; }
 .save-facility-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
   min-height: var(--save-facility-min-height, auto);
   background: #fff;
   border: 1px solid #a6bcb1;
-  border-radius: .5rem;
+  border-radius: 999px;
   color: #225b46;
   font: inherit;
   font-size: .9rem;
@@ -92,6 +80,8 @@ async function save() {
   line-height: var(--save-facility-line-height, inherit);
   padding: var(--save-facility-padding, .5rem .7rem);
   text-decoration: none;
+  text-align: center;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .save-facility-button:hover:not(:disabled) { background: #edf5f0; }
