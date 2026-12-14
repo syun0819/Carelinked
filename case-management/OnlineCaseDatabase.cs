@@ -29,7 +29,8 @@ public sealed class OnlineCaseDatabase(DbContextOptions<OnlineCaseDatabase> opti
         if (!Uri.TryCreate(configuration["CaseManagement:PostgresUrl"], UriKind.Absolute, out var url)
             || url.Scheme is not ("postgres" or "postgresql")
             || string.IsNullOrWhiteSpace(url.Host) || url.AbsolutePath.Length < 2)
-            throw new InvalidOperationException("Online mode requires a PostgreSQL connection string or Render database URL.");
+            throw new InvalidOperationException(
+                "Configure ConnectionStrings:Carelinked or CaseManagement:PostgresUrl, or start the local API with Docker Compose.");
 
         var credentials = url.UserInfo.Split(':', 2);
         if (credentials.Length != 2 || credentials.Any(string.IsNullOrWhiteSpace))

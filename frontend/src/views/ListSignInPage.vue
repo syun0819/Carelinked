@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Header from '../components/Header.vue'
 import { caseRequest } from '../services/casesApi'
-import { onlineMyList, searchProfilesEnabled } from '../constants/myListFeatures'
+import { searchProfilesEnabled } from '../constants/myListFeatures'
 import { useListAccountStore } from '../stores/listAccountStore'
 
 const route = useRoute()
@@ -79,7 +79,7 @@ function switchMode() {
                 </button>
               </div>
               <p v-if="registering" id="list-password-hint" class="sign-in-hint">
-                Use at least 10 characters. {{ onlineMyList ? 'Use a test email for this demo.' : 'This is a local demo account.' }}
+                Use at least 10 characters. Use a test email for this demo.
               </p>
             </div>
             <p v-if="error" class="sign-in-error" role="alert">{{ error }}</p>

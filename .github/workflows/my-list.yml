@@ -1,0 +1,42 @@
+name: My List integration tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: carelinked_test
+          POSTGRES_USER: carelinked
+          POSTGRES_PASSWORD: carelinked-test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U carelinked -d carelinked_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: dotnet build case-management/Carelinked.Cases.csproj
+      - name: Create separate database for the import test
+        run: docker exec '${{ job.services.postgres.id }}' createdb -U carelinked carelinked_import_test
+      - run: node --test case-management/tests/online-workflow.test.mjs case-management/tests/legacy-import.test.mjs
+        env:
+          CARELINKED_TEST_POSTGRES: Host=127.0.0.1;Port=${{ job.services.postgres.ports[5432] }};Database=carelinked_test;Username=carelinked;Password=carelinked-test
+          CARELINKED_IMPORT_TEST_POSTGRES: Host=127.0.0.1;Port=${{ job.services.postgres.ports[5432] }};Database=carelinked_import_test;Username=carelinked;Password=carelinked-test
