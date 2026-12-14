@@ -8,7 +8,7 @@ RUN dotnet publish case-management/Carelinked.Cases.csproj --configuration Relea
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
-ENV CaseManagement__Mode=Online
+ENV PORT=10000
 EXPOSE 10000
 COPY --from=build /app/ .
 USER app

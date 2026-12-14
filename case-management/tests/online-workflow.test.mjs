@@ -6,7 +6,11 @@ import { startApi } from './api-test-host.mjs'
 const connection = process.env.CARELINKED_TEST_POSTGRES
 
 test('online My List persists across sessions, owners and API restarts', { skip: !connection }, async () => {
-  const configuration = { CaseManagement__Mode: 'Online', ConnectionStrings__Carelinked: connection }
+  const configuration = {
+    ASPNETCORE_ENVIRONMENT: 'Production',
+    DOTNET_ENVIRONMENT: 'Production',
+    ConnectionStrings__Carelinked: connection,
+  }
   let server = await startApi(configuration)
   try {
     async function request(path, status = 200, { method = 'GET', body, cookie } = {}) {

@@ -5,14 +5,20 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+var importing = args.FirstOrDefault() == "import-sqlite";
+if (importing && (args.Length != 2 || !File.Exists(args[1])))
+    throw new ArgumentException("Usage: import-sqlite <path to an existing SQLite database>");
+
+var builder = WebApplication.CreateBuilder(importing ? [] : args);
 var mode = builder.Configuration["CaseManagement:Mode"];
 if (mode is not (null or "Local" or "Online"))
     throw new InvalidOperationException("CaseManagement:Mode must be Local or Online.");
-var online = mode == "Online";
-var port = builder.Configuration.GetValue("PORT", 10000);
+var online = mode != "Local";
+if (importing && !online)
+    throw new InvalidOperationException("Import requires a PostgreSQL destination.");
+var port = builder.Configuration.GetValue<int?>("PORT");
 builder.WebHost.UseUrls(builder.Configuration["CaseManagement:ListenUrl"]
-    ?? (online ? $"http://0.0.0.0:{port}" : "http://127.0.0.1:5080"));
+    ?? (online && port.HasValue ? $"http://0.0.0.0:{port}" : "http://127.0.0.1:5080"));
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
 builder.Services.AddSingleton(new CaseDeployment(online));
 if (online)
@@ -44,7 +50,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.Cookie.Path = "/case-api";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = online ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SecurePolicy = online && !builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.Events.OnRedirectToLogin = context =>
     {
@@ -65,6 +72,14 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+if (importing)
+{
+    await using var importApp = app;
+    await using var scope = importApp.Services.CreateAsyncScope();
+    await LegacyMyListImport.RunAsync(args[1], scope.ServiceProvider.GetRequiredService<OnlineCaseDatabase>());
+    return;
+}
+
 app.UseExceptionHandler();
 app.Use(async (context, next) =>
 {

@@ -2,12 +2,13 @@ import { spawn } from 'node:child_process'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
-const assembly = fileURLToPath(new URL('../bin/Debug/net10.0/Carelinked.Cases.dll', import.meta.url))
+export const assembly = fileURLToPath(new URL('../bin/Debug/net10.0/Carelinked.Cases.dll', import.meta.url))
 
 export async function startApi(configuration) {
   const child = spawn('dotnet', [assembly], {
     env: {
       ...process.env,
+      CaseManagement__Mode: undefined,
       CaseManagement__ListenUrl: 'http://127.0.0.1:0',
       Logging__LogLevel__Microsoft_EntityFrameworkCore: 'Warning',
       ...configuration,

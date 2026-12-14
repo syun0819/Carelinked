@@ -1,0 +1,28 @@
+services:
+  cases:
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Carelinked: Host=postgres;Database=carelinked;Username=carelinked;Password=carelinked-local
+    ports:
+      - '127.0.0.1:5080:10000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: carelinked
+      POSTGRES_USER: carelinked
+      POSTGRES_PASSWORD: carelinked-local
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - my-list-postgres:/var/lib/postgresql/data
+
+volumes:
+  my-list-postgres:
