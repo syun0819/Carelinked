@@ -1,5 +1,7 @@
-# Vue 3 + Vite
+# CareLinked frontend
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+See [Run locally](../README.md#run-locally) for the Vue app and the My List API. Run `npm run build` from this directory to build the frontend.
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+Vite serves the public catalogue using the data and API code in this repository. In development it also proxies `/case-api` to the local My List API on port 5080.
+
+The Vercel routes are in [`vercel.ts`](vercel.ts). For the cloud My List configuration, see the [preview setup](../case-management/README.md#cloud-preview).
