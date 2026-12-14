@@ -9,7 +9,7 @@
 </template>
 
 <script setup>
-import FacilityCard from '../FacilityCard.vue'
+import FacilityCard from '../facility/FacilityCard.vue'
 
 defineProps({
   facilities: {

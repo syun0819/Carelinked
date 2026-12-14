@@ -12,7 +12,7 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
   </ItemGroup>
   <ItemGroup Condition="'$(IncludeLocalCatalog)' != 'false'">
-    <Content Include="../ai+ml/data/raw/aged_care_services.csv" Link="Catalog/aged_care_services.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../ai+ml/data/raw/location_geo.csv" Link="Catalog/location_geo.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../data/catalogue/aged_care_services.csv" Link="Catalog/aged_care_services.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../data/catalogue/location_geo.csv" Link="Catalog/location_geo.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

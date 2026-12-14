@@ -2,7 +2,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../views/Home.vue'
 import FindBedPage from '../views/FindBedPage.vue'
 import FacilityDetailPage from '../views/FacilityDetailPage.vue'
-import PasswordPage from '../views/PasswordPage.vue'
 import WaitEstimatorPage from '../views/WaitEstimatorPage.vue'
 import { useListAccountStore } from '../stores/listAccountStore'
 import { myListEnabled, searchProfilesEnabled } from '../constants/myListFeatures'
@@ -17,7 +16,6 @@ const routes = [
     component: FacilityDetailPage,
     props: true
   },
-  { path: '/password', component: PasswordPage },
   { path: '/compare', component: () => import('../views/ComparePage.vue') }
 ]
 

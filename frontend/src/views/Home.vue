@@ -66,12 +66,12 @@
 
 <script setup>
 import { ref } from 'vue'
-import Header from '../components/Header.vue'
-import HeroSection from '../components/HeroSection.vue'
-import ExploreSection from '../components/ExploreSection.vue'
-import HowItWorksSection from '../components/HowItWorksSection.vue'
-import FooterSection from '../components/FooterSection.vue'
-import CompareBar from '../components/CompareBar.vue'
+import Header from '../components/layout/Header.vue'
+import HeroSection from '../components/home/HeroSection.vue'
+import ExploreSection from '../components/home/ExploreSection.vue'
+import HowItWorksSection from '../components/home/HowItWorksSection.vue'
+import FooterSection from '../components/layout/FooterSection.vue'
+import CompareBar from '../components/compare/CompareBar.vue'
 
 import { useLocationStore } from '../stores/locationStore'
 

@@ -205,6 +205,16 @@ __marimo__/
 *.xls
 *.xlsx
 *.csv
+!/data/catalogue/*.csv
+!/legacy/clustering/data/raw/flex_care_demand_by_service_lga.csv
+!/legacy/clustering/data/raw/home_care_demand_by_recipient_lga.csv
+!/legacy/clustering/data/raw/home_care_demand_by_service_lga.csv
+!/legacy/clustering/data/raw/home_support_demand_by_recipient_lga.csv
+!/legacy/clustering/data/processed/*.csv
+!/legacy/clustering/kmean/**/*.csv
+!/legacy/data/input/aged_care_facility_availability.csv
+!/legacy/data/input/facility_cluster_labels_updated.csv
+!/legacy/data/output/service_list_2025_australia_clean.csv
 *.pdf
 .DS_Store
 australian-postcodes.sql

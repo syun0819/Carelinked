@@ -4,23 +4,25 @@ import vue from '@vitejs/plugin-vue'
 
 function localPublicApi() {
   async function mount(server) {
-    const workerModule = new URL('../cloudflare-worker/src/index.js', import.meta.url)
+    const workerModule = new URL('../cloudflare-worker/src/fallback-api.js', import.meta.url)
     const { default: worker } = await import(workerModule.href)
-    const localMapModule = new URL('./local-map-data.js', import.meta.url)
-    const { createLocalMapApi } = await import(localMapModule.href)
-    const localMapApi = await createLocalMapApi()
+    const catalogueModule = new URL('./server/catalogue-data.js', import.meta.url)
+    const { loadCatalogueApi } = await import(catalogueModule.href)
+    const catalogueApi = await loadCatalogueApi()
 
     server.middlewares.use(async (request, response, next) => {
-      if (!request.url?.startsWith('/api/')) return next()
+      if (!request.url?.startsWith('/api/') && !request.url?.startsWith('/data/lga.geojson')) return next()
 
       try {
+        const url = new URL(request.url, 'http://localhost')
+        if (url.pathname === '/data/lga.geojson') url.pathname = '/api/v1/heatmap/lga-boundaries'
+        if (!url.pathname.startsWith('/api/')) return next()
         const method = request.method ?? 'GET'
         const body = method === 'GET' || method === 'HEAD'
           ? {}
           : { body: Readable.toWeb(request), duplex: 'half' }
-        const url = new URL(request.url, 'http://localhost')
         const incoming = new Request(url, { method, headers: request.headers, ...body })
-        const result = localMapApi(incoming) ?? await worker.fetch(incoming)
+        const result = catalogueApi(incoming) ?? await worker.fetch(incoming)
         response.writeHead(result.status, Object.fromEntries(result.headers))
         response.end(Buffer.from(await result.arrayBuffer()))
       } catch (error) {

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
-import Header from '../components/Header.vue'
-import FooterSection from '../components/FooterSection.vue'
+import Header from '../components/layout/Header.vue'
+import FooterSection from '../components/layout/FooterSection.vue'
 
 const reportUrl = 'https://www.aihw.gov.au/reports/aged-care/aged-care-services-access/contents/people-approved-for-a-home-care-package-in-2019-20'
 const benchmarks = [

@@ -1,5 +1,5 @@
-import { createLocalMapApi } from '../local-map-data.js'
-import worker from '../../cloudflare-worker/src/index.js'
+import { loadCatalogueApi } from '../server/catalogue-data.js'
+import worker from '../../cloudflare-worker/src/fallback-api.js'
 
 let catalogueApi
 
@@ -19,7 +19,7 @@ export default {
     }
     url.searchParams.delete('catalogueRoute')
 
-    catalogueApi ??= createLocalMapApi()
+    catalogueApi ??= loadCatalogueApi()
     const incoming = new Request(url, request)
     const response = (await catalogueApi)(incoming) ?? await worker.fetch(incoming)
     if (response.ok) response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300')
