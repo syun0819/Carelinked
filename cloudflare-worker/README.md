@@ -9,10 +9,14 @@ It keeps the frontend-facing API paths compatible with the existing Vue app:
 - `GET /api/v1/facilities/:id`
 - `GET /api/v1/facilities/:id/similar`
 - `GET /api/v1/search/autocomplete`
-- `POST /api/v1/waittime/estimate`
-- basic heatmap endpoints used by the map overlays
+- `POST /api/v1/waittime/estimate` for the historical demo estimate
+- residential demand and local government boundaries for the map
+
+Crime, bushfire, and heat-risk routes report that the published snapshot has no data for those overlays.
 
 Wrangler bundles the [published catalogue data](../data/catalogue/) and uses the [shared catalogue handler](../shared/catalogue/) for search, comparison, facility details, and the map. Use a checkout of the full repo. The [data guide](../data/README.md#update-star-ratings) explains how to refresh Star Ratings.
+
+With dependencies installed in both `cloudflare-worker/` and `frontend/`, `npm test` here checks responses from the local Worker against the Vercel adapter.
 
 ## Local Development
 

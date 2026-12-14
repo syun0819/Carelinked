@@ -4,7 +4,7 @@
     <div class="picker-hero">
       <div class="picker-badge">✦ SIDE-BY-SIDE COMPARISON</div>
       <h1 class="picker-title">Compare aged care facilities</h1>
-      <p class="picker-subtitle">Pick <strong>2 facilities</strong> to compare care types, bed capacity and any available ratings side by side.</p>
+      <p class="picker-subtitle">Pick <strong>2 facilities</strong> to compare care types, service capacity and any available ratings side by side.</p>
     </div>
 
     <div class="slot-cards">

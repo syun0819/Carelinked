@@ -319,7 +319,6 @@ async function fetchFacilityDetail() {
     if (requestController !== controller) return
     facility.value = mapFacilityDetail(detailData)
 
-    if (useCaseCatalog) facility.value.totalBeds = detailData.residential_places
   } catch (err) {
     if (requestController !== controller) return
     if (err.status === 404) {

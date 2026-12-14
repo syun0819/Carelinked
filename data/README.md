@@ -13,6 +13,8 @@
 
 Keep existing service IDs stable when updating the snapshot. Facility links and My List saved facilities use these IDs.
 
+Availability estimates are selected for the relevant service. Residential services use the residential label, short-term restorative care uses the restorative label, and other services with recorded residential capacity can show a residential estimate. An unavailable estimate is shown as unknown. These labels do not measure current vacancies.
+
 ## Update Star Ratings
 
 The current snapshot uses the [October 2026 Star Ratings extract](https://www.health.gov.au/resources/publications/star-ratings-quarterly-data-extract-october-2026), extracted on 13 October 2026. It matched 2,461 of the 2,590 residential services. Of those, 2,389 have an overall rating. The exporter matches unique services by name, suburb, and state or territory. For current ratings, check [My Aged Care](https://www.myagedcare.gov.au/find-a-provider).

@@ -1,19 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../views/Home.vue'
-import FindBedPage from '../views/FindBedPage.vue'
-import FacilityDetailPage from '../views/FacilityDetailPage.vue'
 import WaitEstimatorPage from '../views/WaitEstimatorPage.vue'
 import { useListAccountStore } from '../stores/listAccountStore'
 import { myListEnabled, searchProfilesEnabled } from '../constants/myListFeatures'
 
 const routes = [
   { path: '/', component: Home },
-  { path: '/find-bed', component: FindBedPage},
+  { path: '/find-bed', component: () => import('../views/FindBedPage.vue')},
   { path: '/wait-estimator', component: WaitEstimatorPage },
   {
     path: '/facility/:id',
     name: 'FacilityDetail',
-    component: FacilityDetailPage,
+    component: () => import('../views/FacilityDetailPage.vue'),
     props: true
   },
   { path: '/compare', component: () => import('../views/ComparePage.vue') }
@@ -41,7 +39,7 @@ if (searchProfilesEnabled) {
   }, {
     path: '/cases/:caseId/facilities/:id',
     name: 'CaseFacilityDetail',
-    component: FacilityDetailPage,
+    component: () => import('../views/FacilityDetailPage.vue'),
     meta: { caseCatalog: true, requiresListAccount: true },
   })
 }

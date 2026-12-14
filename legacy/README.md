@@ -6,7 +6,7 @@
 | [`data/`](data/) | Original PostgreSQL schemas, SQL permissions, data notebooks, and historical CSVs |
 | [`clustering/`](clustering/) | Availability clustering scripts, manual labels, and experiment results |
 
-Historical notebooks keep their working-directory layout. Start them from [`data/notebooks/`](data/notebooks/) so relative input paths resolve. Some notebooks require the original source files or a course database. For clustering, put a fresh SQL export in `clustering/data/raw/`. The feature builder can also use the published services and residential demand CSVs under [`../data/catalogue/`](../data/catalogue/).
+Historical notebooks keep their working-directory layout. Start them from [`data/notebooks/`](data/notebooks/) so relative input paths resolve. Some notebooks require the original source files or a course database. See the [clustering guide](clustering/README.md) for the source files, commands, and manual labels.
 
 ## Run the original FastAPI service
 

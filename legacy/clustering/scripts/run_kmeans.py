@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from kmeans_utils import fit_kmeans, load_feature_table, prepare_features, summarize_clusters
+from kmeans import fit_kmeans, load_feature_table, prepare_features, summarize_clusters
 
 
 BASE_DIR = Path(__file__).resolve().parents[1]

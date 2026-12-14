@@ -4,11 +4,9 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 
+from source_tables import CLUSTERING_DIR, source_table
 
-BASE_DIR = Path(__file__).resolve().parents[1]
-RAW_DIR = BASE_DIR / "data" / "raw"
-CATALOGUE = BASE_DIR.parents[1] / "data" / "catalogue"
-PROCESSED_DIR = BASE_DIR / "data" / "processed"
+PROCESSED_DIR = CLUSTERING_DIR / "data" / "processed"
 
 
 def safe_divide(numerator: float, denominator: float) -> float | None:
@@ -18,9 +16,7 @@ def safe_divide(numerator: float, denominator: float) -> float | None:
 
 
 def load_service_rows() -> list[dict[str, str]]:
-    path = RAW_DIR / "aged_care_services.csv"
-    if not path.exists():
-        path = CATALOGUE / path.name
+    path = source_table("aged_care_services.csv")
     with path.open(newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
 
@@ -30,9 +26,7 @@ def aggregate_demand_by_lga(
     lga_code_field: str,
     filters: dict[str, str] | None = None,
 ) -> dict[str, float]:
-    path = RAW_DIR / file_name
-    if not path.exists():
-        path = CATALOGUE / file_name
+    path = source_table(file_name)
     totals: dict[str, float] = defaultdict(float)
 
     with path.open(newline="", encoding="utf-8") as handle:

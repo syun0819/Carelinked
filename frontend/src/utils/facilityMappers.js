@@ -1,3 +1,13 @@
+function mapServiceCapacity(item) {
+  if (item.care_type === 'Short-Term Restorative Care (STRC)') {
+    return { value: item.restorative_care_places ?? null, label: 'Restorative places' }
+  }
+  if (item.care_type === 'Residential' || item.residential_places > 0) {
+    return { value: item.residential_places ?? null, label: 'Residential beds' }
+  }
+  return { value: null, label: 'Service capacity' }
+}
+
 export function mapFacilityCard(item) {
   return {
     id: item.id,
@@ -9,8 +19,9 @@ export function mapFacilityCard(item) {
     provider: item.provider_name || '',
     acpr: item.aged_care_planning_region || '',
     remoteness: item.abs_remoteness || '',
-    totalBeds: item.residential_places ?? null,
+    capacity: mapServiceCapacity(item),
     bedAvailability: item.availability_group || 'Unknown',
+    availabilityCareType: item.availability_care_type ?? null,
     distance: item.distance_km ?? null,
     matchScore: item.match_score ?? null,
     matchCategory: item.match_category ?? null,
@@ -31,9 +42,9 @@ export function mapFacilityDetail(item) {
     provider: item.provider_name || '',
     acpr: item.aged_care_planning_region || '',
     remoteness: item.abs_remoteness || '',
-    totalBeds: item.residential_places ?? null,
-    restorativeCarePlaces: item.restorative_care_places ?? 0,
+    capacity: mapServiceCapacity(item),
     bedAvailability: item.availability_group || 'Unknown',
+    availabilityCareType: item.availability_care_type ?? null,
     latitude: item.latitude ?? null,
     longitude: item.longitude ?? null,
     organisationType: item.organisation_type || '',
@@ -81,11 +92,12 @@ export function mapFacilityMarker(item) {
     latitude: item.latitude ?? null,
     longitude: item.longitude ?? null,
     careType: item.care_type || '',
-    totalBeds: item.residential_places ?? null,
+    capacity: mapServiceCapacity(item),
     provider: item.provider_name || '',
     suburb: item.physical_suburb || '',
     postcode: item.physical_post_code || '',
     availability: item.availability_group || '',
+    availabilityCareType: item.availability_care_type ?? null,
     dataSource: item.data_source || ''
   }
 }
