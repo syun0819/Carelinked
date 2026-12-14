@@ -1,4 +1,18 @@
-# FIT5120-TE04-Main-Project
+# CareLinked
+
+CareLinked helps people search and compare aged care services in Australia. The public site has 3,015 service records that can be browsed by location and care type.
+
+[Browse aged care services](https://carelinked-one.vercel.app/find-bed) · [Open My List](https://carelinked-one.vercel.app/my-list)
+
+## My contribution
+
+CareLinked started as a team project at Monash University. I worked on the Vue frontend and connected the search, map, and comparison pages to the API.
+
+After the course, I built My List so users could save facilities, keep contact notes, and set follow-up dates. The API uses ASP.NET Core and EF Core, with SQLite locally and PostgreSQL in the cloud. I wrote HTTP tests to check that each account sees only its own list and that saved records survive an API restart.
+
+[Local setup and tests](case-management/README.md) · [Saved facilities API](case-management/SavedFacilities.cs) · [Integration tests](case-management/tests)
+
+---
 
 
 # Project Setup Guide
