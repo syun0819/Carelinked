@@ -9,11 +9,10 @@
         <span class="overall-badge">OVERALL</span>
       </div>
       <div v-else class="quality-overall">
-        <span class="no-data-text">No rating data</span>
+        <span class="no-data-text">Rating unavailable</span>
       </div>
     </div>
-
-    <div class="quality-grid">
+    <div v-if="ratingItems.some(item => item.value != null)" class="quality-grid">
       <div v-for="item in ratingItems" :key="item.label" class="quality-item">
         <span class="quality-label">{{ item.label }}</span>
         <div class="quality-stars">
@@ -26,6 +25,11 @@
         </div>
       </div>
     </div>
+    <p class="quality-source">
+      <span v-if="facility.qualityReportingPeriod">{{ facility.qualityReportingPeriod }} · </span>
+      <a v-if="facility.qualitySourceUrl" :href="facility.qualitySourceUrl">Official source</a>
+      <a v-else href="https://www.myagedcare.gov.au/find-a-provider">Find ratings on My Aged Care</a>
+    </p>
   </div>
 </template>
 
@@ -77,6 +81,14 @@ const ratingItems = computed(() => [
   gap: 10px;
   margin-bottom: 18px;
 }
+
+.quality-source {
+  margin: 12px 0 0;
+  color: #526b61;
+  font-size: .85rem;
+}
+
+.quality-source a { color: inherit; }
 
 .quality-overall {
   display: flex;

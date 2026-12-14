@@ -1,4 +1,5 @@
 import { autocomplete, getSimilar, haversineDistance, mapFacilities, recommendedFacilities, searchFacilities } from './index.js'
+import qualityRatings from './facility-quality-ratings.json' with { type: 'json' }
 
 function numberOrNull(value) {
   return value == null || !String(value).trim() || !Number.isFinite(Number(value)) ? null : Number(value)
@@ -6,6 +7,10 @@ function numberOrNull(value) {
 
 function postcode(value) {
   return value ? value.padStart(4, '0') : ''
+}
+
+function meetsTarget(actual, target) {
+  return actual != null && target != null ? actual >= target : null
 }
 
 function serviceFromCsv(row, availability) {
@@ -131,7 +136,18 @@ export function createCatalogueApi({ rows, labels, locations, admissions, bounda
         const match = url.pathname.replace(/\/$/, '').match(/^\/api\/v1\/facilities\/([^/]+)(\/similar)?$/)
         const item = match && byId.get(match[1])
         if (!item) return null
-        return Response.json(match[2] ? getSimilar(item.id, url, located) ?? { total: 0, results: [] } : item)
+        if (match[2]) {
+          return Response.json(getSimilar(item.id, url, located) ?? { total: 0, results: [] })
+        }
+        const quality = qualityRatings[item.id]
+        if (!quality) return Response.json(item)
+
+        return Response.json({
+          ...item,
+          ...quality,
+          rn_minutes_met: meetsTarget(quality.s_rn_care_minutes_actual, quality.s_rn_care_minutes_target),
+          total_minutes_met: meetsTarget(quality.s_total_care_minutes_actual, quality.s_total_care_minutes_target),
+        })
       }
     }
   }

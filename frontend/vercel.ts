@@ -22,7 +22,6 @@ export const config = {
       ...caseRewrites,
       {
         "source": "/api/v1/:group(facilities|search|heatmap)/:path*",
-        "has": [{ "type": "host", "value": "carelinked-one.vercel.app" }],
         "destination": "/api/catalogue?catalogueRoute=:group/:path*"
       },
       {

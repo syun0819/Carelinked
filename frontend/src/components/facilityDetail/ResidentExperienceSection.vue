@@ -4,19 +4,18 @@
       <h2 class="section-title">Resident Experience</h2>
     </div>
 
-    <div class="resident-grid">
+    <p v-if="metrics.length" class="no-data-text">Scores out of 5 are calculated from published survey responses.</p>
+    <div v-if="metrics.length" class="resident-grid">
       <div v-for="metric in metrics" :key="metric.label" class="resident-metric">
         <span class="resident-label">{{ metric.label }}</span>
         <div class="resident-stars" :aria-label="metric.value != null ? `${metric.label} rating ${metric.value.toFixed(1)} out of 5` : `${metric.label} rating unavailable`">
-          <template v-if="metric.value != null">
-            <span v-for="i in metric.full" :key="'f' + i" class="star filled">★</span>
-            <span v-for="i in metric.empty" :key="'e' + i" class="star empty">★</span>
-            <span class="resident-num">{{ metric.value.toFixed(1) }}</span>
-          </template>
-          <span v-else class="no-data-text">N/A</span>
+          <span v-for="i in metric.full" :key="'f' + i" class="star filled" aria-hidden="true">★</span>
+          <span v-for="i in metric.empty" :key="'e' + i" class="star empty" aria-hidden="true">★</span>
+          <span class="resident-num" aria-hidden="true">{{ metric.value.toFixed(1) }}</span>
         </div>
       </div>
     </div>
+    <p v-else class="no-data-text">Survey results are unavailable for this facility.</p>
   </div>
 </template>
 
@@ -39,8 +38,15 @@ const metrics = computed(() => [
   { label: 'Safety',          ...toStars(props.facility?.reSafetyScore) },
   { label: 'Respect',         ...toStars(props.facility?.reRespectScore) },
   { label: 'Caring',          ...toStars(props.facility?.reCaringScore) },
-  { label: 'Feeling at Home', ...toStars(props.facility?.reHomeScore) },
-])
+  { label: 'Recommend This Home', ...toStars(props.facility?.reHomeScore) },
+  { label: 'Having a Say', ...toStars(props.facility?.reVoiceScore) },
+  { label: 'Clear Explanations', ...toStars(props.facility?.reExplainScore) },
+  { label: 'Follow-up', ...toStars(props.facility?.reFollowUpScore) },
+  { label: 'Independence', ...toStars(props.facility?.reIndependentScore) },
+  { label: 'Staff Competence', ...toStars(props.facility?.reCompetentScore) },
+  { label: 'Care Needs', ...toStars(props.facility?.reCareNeedScore) },
+  { label: 'How Well the Home Is Run', ...toStars(props.facility?.reOperationScore) },
+].filter(metric => metric.value != null))
 </script>
 
 <style scoped>
@@ -86,9 +92,6 @@ const metrics = computed(() => [
   font-size: 13.5px;
   font-weight: 600;
   color: #3a4e47;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   min-width: 0;
 }
 
