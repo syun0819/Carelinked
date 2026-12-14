@@ -1,11 +1,11 @@
 import { parse } from 'csv-parse/browser/esm/sync'
-import servicesCsv from '../../ai+ml/data/raw/aged_care_services.csv'
-import availabilityCsv from '../../ai+ml/data/raw/aged_care_facility_availability.csv'
-import locationsCsv from '../../ai+ml/data/raw/location_geo.csv'
-import admissionsCsv from '../../ai+ml/data/raw/residential_care_demand_by_service_lga.csv'
-import boundaries from '../../frontend/public/data/lga.geojson'
-import { createCatalogueApi } from './catalogue-api.js'
-import worker from './index.js'
+import servicesCsv from '../../data/catalogue/aged_care_services.csv'
+import availabilityCsv from '../../data/catalogue/aged_care_facility_availability.csv'
+import locationsCsv from '../../data/catalogue/location_geo.csv'
+import admissionsCsv from '../../data/catalogue/residential_care_demand_by_service_lga.csv'
+import boundaries from '../../data/catalogue/lga.geojson'
+import { createCatalogueApi } from '../../shared/catalogue/api.mjs'
+import worker from './fallback-api.js'
 
 const readCsv = text => parse(text, { columns: true, bom: true, skip_empty_lines: true })
 const catalogueApi = createCatalogueApi({

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Header from '../components/Header.vue'
+import Header from '../components/layout/Header.vue'
 import { caseRequest } from '../services/casesApi'
 import { searchProfilesEnabled } from '../constants/myListFeatures'
 import { useListAccountStore } from '../stores/listAccountStore'

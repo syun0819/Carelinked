@@ -20,6 +20,7 @@ if (myListEnabled) {
 export const config = {
     "rewrites": [
       ...caseRewrites,
+      { "source": "/data/lga.geojson", "destination": "/api/catalogue?catalogueRoute=heatmap/lga-boundaries" },
       {
         "source": "/api/v1/:group(facilities|search|heatmap)/:path*",
         "destination": "/api/catalogue?catalogueRoute=:group/:path*"

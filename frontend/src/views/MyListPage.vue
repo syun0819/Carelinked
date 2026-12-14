@@ -1,9 +1,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Header from '../components/Header.vue'
-import CareTypeBadge from '../components/CareTypeBadge.vue'
-import CompareBar from '../components/CompareBar.vue'
+import Header from '../components/layout/Header.vue'
+import CareTypeBadge from '../components/facility/CareTypeBadge.vue'
+import CompareBar from '../components/compare/CompareBar.vue'
 import PaginationBar from '../components/search/PaginationBar.vue'
 import { caseRequest, contactStatuses } from '../services/casesApi'
 import { savePendingFacility } from '../services/savedFacilities'

@@ -10,7 +10,21 @@ CareLinked started as a team project at Monash University. I worked on the Vue f
 
 After the course, I built **My List** so users could save facilities, track contact status, keep notes, and set follow-up dates. Its ASP.NET Core API uses EF Core and PostgreSQL in development and in the cloud. The HTTP integration tests check account isolation, sign-in across sessions, and persistence after an API restart.
 
-[Saved facilities API](case-management/SavedFacilities.cs) · [PostgreSQL workflow test](case-management/tests/online-workflow.test.mjs) · [GitHub Actions](.github/workflows/my-list.yml)
+[Saved facilities API](case-management/Features/SavedFacilities/SavedFacilities.cs) · [PostgreSQL workflow test](case-management/tests/online-workflow.test.mjs) · [GitHub Actions](.github/workflows/my-list.yml)
+
+## Project structure
+
+| What you want to find | Start here |
+| --- | --- |
+| Vue pages and page URLs | [Pages](frontend/src/views/) and [router](frontend/src/router/index.js) |
+| Search, map, comparison, and facility detail UI | [Search](frontend/src/components/search/), [map](frontend/src/components/map/), [comparison](frontend/src/components/compare/), and [facility details](frontend/src/components/facility-detail/) |
+| Search, map, comparison, and facility detail API logic | [Shared catalogue](shared/catalogue/) |
+| Published facility data, map boundaries, and Star Ratings | [Catalogue data and update instructions](data/) |
+| My List accounts, saved facilities, and database migrations | [Features](case-management/Features/) and [persistence](case-management/Persistence/) |
+| Deployment configuration | [Vercel](frontend/vercel.ts), [Cloudflare Worker](cloudflare-worker/wrangler.toml), [Render](render.yaml), and [local Compose](compose.yaml) |
+| Original FastAPI, notebooks, and clustering work | [Course archive](legacy/) |
+
+Vite, Vercel, and Cloudflare Workers use the same catalogue data and search logic. My List uses a separate ASP.NET Core API backed by PostgreSQL. See the [My List README](case-management/README.md) for database setup, the SQLite import, and integration tests.
 
 ## Run locally
 
@@ -39,35 +53,7 @@ Open `/my-list` at the Vite URL and create a test account. Then save a facility 
 
 [My List walkthrough](case-management/README.md#run-locally) · [Import a SQLite list](case-management/README.md#import-an-existing-sqlite-list) · [Set up a cloud preview](case-management/README.md#cloud-preview)
 
-## How the site is set up
-
-- [`frontend/`](frontend/) contains the Vue app and Vite development setup. On the public Vercel site, a Vercel function handles facilities, search, and heatmap routes. The remaining `/api/v1` routes go to Cloudflare Workers.
-- [`cloudflare-worker/`](cloudflare-worker/) serves the public API on Cloudflare and contains the catalogue handler shared by Vite, Vercel, and the Worker.
-- [`case-management/`](case-management/) contains the My List API, PostgreSQL migrations, and HTTP integration tests. The original SQLite course demo is available separately.
-- [`ai+ml/data/raw/`](ai+ml/data/raw/) contains the CSV inputs used by the public catalogue.
-
 Availability and wait times are estimates. Confirm current availability directly with the provider.
-
-<details>
-<summary>Original FastAPI service</summary>
-
-The course-version Python API lives in [`backend/`](backend/). To run it separately, use Python 3.11 and create a `.env` file in `backend/` with `DB_HOST`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` for the project's PostgreSQL database. See the [database settings](backend/app/core/config.py) for port and SSL options.
-
-```sh
-cd backend
-python -m venv .venv
-```
-
-Activate the virtual environment with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in PowerShell. Then install the dependencies and start the API.
-
-```sh
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload
-```
-
-The API docs are at `http://localhost:8000/docs`.
-
-</details>
 
 ## Contributing and license
 

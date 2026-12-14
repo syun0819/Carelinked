@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Header from '../components/Header.vue'
+import Header from '../components/layout/Header.vue'
 import { caseRequest, contactStatuses } from '../services/casesApi'
 
 const route = useRoute()
