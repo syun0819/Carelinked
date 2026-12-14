@@ -6,9 +6,6 @@ let catalogueApi
 export default {
   async fetch(request) {
     const url = new URL(request.url)
-    if (url.hostname !== 'carelinked-one.vercel.app') {
-      return Response.json({ detail: 'Not found.' }, { status: 404 })
-    }
     if (request.method !== 'GET') {
       return Response.json({ detail: 'Method not allowed.' }, { status: 405, headers: { Allow: 'GET' } })
     }

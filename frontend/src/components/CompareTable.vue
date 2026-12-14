@@ -324,11 +324,11 @@
             </span>
           </td>
           <td v-for="f in facilities" :key="f.id" class="data-cell">
-            <span v-if="f.sRnCareMinutesActual != null" class="value-text">
-              {{ Math.round(f.sRnCareMinutesActual) }} / {{ Math.round(f.sRnCareMinutesTarget) }} mins
+            <span v-if="f.sRnCareMinutesActual != null || f.sRnCareMinutesTarget != null" class="value-text">
+              {{ formatCareMinutes(f.sRnCareMinutesActual) }} / {{ formatCareMinutes(f.sRnCareMinutesTarget) }} mins
             </span>
             <span v-else class="na-text">N/A</span>
-            <span v-if="f.sRnCareMinutesActual != null" class="met-badge" :class="f.rnMinutesMet ? 'badge-met' : 'badge-unmet'">
+            <span v-if="f.rnMinutesMet != null" class="met-badge" :class="f.rnMinutesMet ? 'badge-met' : 'badge-unmet'">
               <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline v-if="f.rnMinutesMet" points="20 6 9 17 4 12"/>
                 <circle v-else cx="12" cy="12" r="10"/><line v-if="!f.rnMinutesMet" x1="12" y1="8" x2="12" y2="12"/><line v-if="!f.rnMinutesMet" x1="12" y1="16" x2="12.01" y2="16"/>
@@ -350,36 +350,17 @@
             </span>
           </td>
           <td v-for="f in facilities" :key="f.id" class="data-cell">
-            <span v-if="f.sTotalCareMinutesActual != null" class="value-text">
-              {{ Math.round(f.sTotalCareMinutesActual) }} / {{ Math.round(f.sTotalCareMinutesTarget) }} mins
+            <span v-if="f.sTotalCareMinutesActual != null || f.sTotalCareMinutesTarget != null" class="value-text">
+              {{ formatCareMinutes(f.sTotalCareMinutesActual) }} / {{ formatCareMinutes(f.sTotalCareMinutesTarget) }} mins
             </span>
             <span v-else class="na-text">N/A</span>
-            <span v-if="f.sTotalCareMinutesActual != null" class="met-badge" :class="f.totalMinutesMet ? 'badge-met' : 'badge-unmet'">
+            <span v-if="f.totalMinutesMet != null" class="met-badge" :class="f.totalMinutesMet ? 'badge-met' : 'badge-unmet'">
               <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline v-if="f.totalMinutesMet" points="20 6 9 17 4 12"/>
                 <circle v-else cx="12" cy="12" r="10"/><line v-if="!f.totalMinutesMet" x1="12" y1="8" x2="12" y2="12"/><line v-if="!f.totalMinutesMet" x1="12" y1="16" x2="12.01" y2="16"/>
               </svg>
               {{ f.totalMinutesMet ? 'Met' : 'Not met' }}
             </span>
-          </td>
-        </tr>
-
-        <!-- Compliance status -->
-        <tr v-if="isSectionOpen('staffingCompliance')" class="compare-row">
-          <td class="label-cell">
-            <span class="label-with-help">
-              <span>Compliance status</span>
-              <button class="info-dot" type="button" :aria-label="fieldInfo.complianceStatus">
-                i
-                <span class="info-tooltip" role="tooltip">{{ fieldInfo.complianceStatus }}</span>
-              </button>
-            </span>
-          </td>
-          <td v-for="f in facilities" :key="f.id" class="data-cell">
-            <span v-if="f.sRnCareMinutesActual != null" class="compliance-badge" :class="(f.rnMinutesMet && f.totalMinutesMet) ? 'compliance-ok' : 'compliance-action'">
-              {{ (f.rnMinutesMet && f.totalMinutesMet) ? 'No issues' : 'Action taken' }}
-            </span>
-            <span v-else class="na-text">N/A</span>
           </td>
         </tr>
 
@@ -527,12 +508,11 @@ const fieldInfo = {
   totalBeds: 'The total number of approved aged care places or beds available at the facility.',
   rnCareMinutes: 'Registered nurse care minutes delivered per resident per day compared with the target.',
   totalCareMinutes: 'Total direct care minutes delivered per resident per day compared with the target.',
-  complianceStatus: 'A summary of whether staffing targets are met or whether action may be needed.',
   reFoodScore: 'Resident feedback score for food quality and meal experience.',
   reSafetyScore: 'Resident feedback score for feeling safe at the facility.',
   reRespectScore: 'Resident feedback score for being treated with respect.',
   reCaringScore: 'Resident feedback score for whether staff are caring and supportive.',
-  reHomeScore: 'Resident feedback score for whether the facility feels like home.',
+  reHomeScore: 'Survey score for how likely residents are to recommend the home.',
   governmentFunding: 'The amount of government funding reported for the facility.',
   provider: 'The organisation responsible for operating the facility.'
 }
@@ -542,7 +522,7 @@ const residentScoreRows = [
   { key: 'reSafetyScore',  label: 'Resident - Safety' },
   { key: 'reRespectScore', label: 'Resident - Respect' },
   { key: 'reCaringScore',  label: 'Resident - Caring' },
-  { key: 'reHomeScore',    label: 'Resident - Feeling at Home' },
+  { key: 'reHomeScore',    label: 'Resident - Recommend This Home' },
 ]
 
 function isSectionOpen(key) {
@@ -567,6 +547,10 @@ function availabilityClass(val) {
 function starsFor(val) {
   const full = Math.max(0, Math.min(5, Math.round(val ?? 0)))
   return { full, empty: 5 - full }
+}
+
+function formatCareMinutes(value) {
+  return value == null ? 'N/A' : Math.round(value)
 }
 
 function formatRating(val) {
@@ -594,10 +578,12 @@ function sectionSummary(sectionKey, facility) {
   }
 
   if (sectionKey === 'staffingCompliance') {
-    if (facility.sRnCareMinutesActual == null && facility.sTotalCareMinutesActual == null) return 'Staffing data unavailable'
-    const rn = facility.rnMinutesMet ? 'RN met' : 'RN not met'
-    const total = facility.totalMinutesMet ? 'Total met' : 'Total not met'
-    return `${rn} · ${total}`
+    const results = [
+      { label: 'RN', met: facility.rnMinutesMet },
+      { label: 'Total', met: facility.totalMinutesMet },
+    ].filter(result => result.met != null)
+    return results.map(({ label, met }) => `${label} ${met ? 'met' : 'not met'}`).join(' · ')
+      || 'Care-minute target comparison unavailable'
   }
 
   if (sectionKey === 'residentExperience') {
@@ -1119,16 +1105,6 @@ col.col-label { width: 160px; }
 .badge-met   { background: #e6f4ed; color: #2e7d5a; }
 .badge-unmet { background: #fdecea; color: #c0392b; }
 
-.compliance-badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.compliance-ok     { background: #e6f4ed; color: #2e7d5a; }
-.compliance-action { background: #fef3e2; color: #c07a40; }
-
 /* ── Footer ── */
 tfoot tr td {
   border-top: 1px solid #ece9e3;
@@ -1344,7 +1320,6 @@ tfoot tr td {
   /* Wrap the care-minutes cell content vertically */
   .data-cell .value-text + .met-badge { display: block; }
 
-  .compliance-badge { font-size: 11px; padding: 3px 8px; }
 
   /* Footer buttons */
   .footer-cell { padding: 12px 8px; }
@@ -1391,7 +1366,6 @@ tfoot tr td {
   .data-cell .value-text + .met-badge { display: block; margin-top: 2px; }
   .met-badge { font-size: 10px; padding: 1px 6px; margin-left: 0; }
 
-  .compliance-badge { font-size: 10px; padding: 2px 7px; }
   .footer-cell { padding: 10px 6px; }
   .view-btn { font-size: 11px; padding: 7px 6px; }
   .compare-save { --save-facility-padding: .35rem .3rem; font-size: 11px; }

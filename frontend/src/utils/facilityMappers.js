@@ -38,6 +38,8 @@ export function mapFacilityDetail(item) {
     longitude: item.longitude ?? null,
     organisationType: item.organisation_type || '',
     governmentFunding: item.australian_government_funding ?? null,
+    qualityReportingPeriod: item.reporting_period || '',
+    qualitySourceUrl: item.quality_source_url || '',
 
     // Star ratings (1–5 integers)
     overallStarRating: item.overall_star_rating ?? null,
@@ -46,7 +48,7 @@ export function mapFacilityDetail(item) {
     staffingRating: item.staffing_rating ?? null,
     qualityMeasuresRating: item.quality_measures_rating ?? null,
 
-    // Resident experience sub-scores (0–1 floats)
+    // Resident survey scores (1-5)
     reFoodScore: item.re_food_score ?? null,
     reSafetyScore: item.re_safety_score ?? null,
     reRespectScore: item.re_respect_score ?? null,

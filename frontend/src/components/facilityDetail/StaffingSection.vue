@@ -5,9 +5,12 @@
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
       </svg>
       <h2 class="section-title">Staffing &amp; Compliance</h2>
+      <span v-if="facility.staffingRating != null" class="staffing-badge">
+        Staffing {{ facility.staffingRating }} / 5
+      </span>
     </div>
 
-    <div v-if="hasData">
+    <div v-if="metrics.length">
       <div v-for="metric in metrics" :key="metric.label" class="staffing-metric">
         <div class="staffing-metric-header">
           <span class="staffing-metric-label">{{ metric.label }}</span>
@@ -17,7 +20,7 @@
             </svg>
             Target met
           </span>
-          <span v-else class="staffing-badge badge-unmet">
+          <span v-else-if="metric.met === false" class="staffing-badge badge-unmet">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
               <circle cx="12" cy="12" r="10"/>
               <line x1="12" y1="8" x2="12" y2="12"/>
@@ -26,28 +29,22 @@
             Target not met
           </span>
         </div>
-        <div class="staffing-bar-track">
+        <div v-if="metric.met != null" class="staffing-bar-track">
           <div class="staffing-bar-fill" :class="metric.met ? 'bar-met' : 'bar-unmet'" :style="{ width: Math.min(metric.percent, 100) + '%' }"></div>
         </div>
         <div class="staffing-metric-footer">
-          <span>Actual: {{ metric.actual }}</span>
-          <span>Target: {{ metric.target }}</span>
+          <span>Actual: {{ fmtMins(metric.actual) }}</span>
+          <span>Target: {{ fmtMins(metric.target) }}</span>
         </div>
-      </div>
-
-      <div class="staffing-compliance-row">
-        <div class="staffing-compliance-left">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" :stroke="complianceColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          </svg>
-          <span class="staffing-compliance-label">Compliance status</span>
-        </div>
-        <span class="staffing-badge" :class="complianceBadgeClass">{{ complianceLabel }}</span>
       </div>
     </div>
 
     <div v-else class="no-data-msg">
-      No staffing data available for this facility.
+      Care minutes are unavailable for this facility.
+    </div>
+    <div v-if="facility.complianceRating != null" class="staffing-compliance-row">
+      <span class="staffing-compliance-label">Compliance rating</span>
+      <strong>{{ facility.complianceRating }} / 5</strong>
     </div>
   </div>
 </template>
@@ -58,11 +55,6 @@ import { computed } from 'vue'
 const props = defineProps({
   facility: { type: Object, required: true }
 })
-
-const hasData = computed(() =>
-  props.facility?.sRnCareMinutesActual != null ||
-  props.facility?.sTotalCareMinutesActual != null
-)
 
 function fmtMins(val) {
   if (val == null) return 'N/A'
@@ -77,27 +69,19 @@ function pct(actual, target) {
 const metrics = computed(() => [
   {
     label: 'Registered Nurse care minutes',
-    actual: fmtMins(props.facility?.sRnCareMinutesActual),
-    target: fmtMins(props.facility?.sRnCareMinutesTarget),
+    actual: props.facility.sRnCareMinutesActual,
+    target: props.facility.sRnCareMinutesTarget,
     percent: pct(props.facility?.sRnCareMinutesActual, props.facility?.sRnCareMinutesTarget),
-    met: props.facility?.rnMinutesMet === true,
+    met: props.facility.rnMinutesMet,
   },
   {
     label: 'Total care minutes',
-    actual: fmtMins(props.facility?.sTotalCareMinutesActual),
-    target: fmtMins(props.facility?.sTotalCareMinutesTarget),
+    actual: props.facility.sTotalCareMinutesActual,
+    target: props.facility.sTotalCareMinutesTarget,
     percent: pct(props.facility?.sTotalCareMinutesActual, props.facility?.sTotalCareMinutesTarget),
-    met: props.facility?.totalMinutesMet === true,
+    met: props.facility.totalMinutesMet,
   },
-])
-
-const allMet = computed(() =>
-  props.facility?.rnMinutesMet === true && props.facility?.totalMinutesMet === true
-)
-
-const complianceLabel = computed(() => allMet.value ? 'Compliant' : 'Action taken')
-const complianceBadgeClass = computed(() => allMet.value ? 'badge-compliant' : 'badge-action')
-const complianceColor = computed(() => allMet.value ? '#3d6b59' : '#c07a40')
+].filter(metric => metric.actual != null || metric.target != null))
 </script>
 
 <style scoped>
@@ -118,7 +102,7 @@ const complianceColor = computed(() => allMet.value ? '#3d6b59' : '#c07a40')
 
 .staffing-card { display: flex; flex-direction: column; gap: 20px; }
 
-.staffing-title-row { display: flex; align-items: center; gap: 10px; }
+.staffing-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 
 .staffing-icon {
   width: 20px;
@@ -151,8 +135,6 @@ const complianceColor = computed(() => allMet.value ? '#3d6b59' : '#c07a40')
 
 .badge-unmet   { background: #fdecea; color: #c0392b; }
 .badge-met     { background: #e6f4ed; color: #2e7d5a; }
-.badge-action  { background: #fef3e2; color: #c07a40; }
-.badge-compliant { background: #e6f4ed; color: #2e7d5a; }
 
 .staffing-bar-track {
   width: 100%;
@@ -186,8 +168,6 @@ const complianceColor = computed(() => allMet.value ? '#3d6b59' : '#c07a40')
   padding-top: 4px;
   border-top: 1px solid #ede8e0;
 }
-
-.staffing-compliance-left { display: flex; align-items: center; gap: 8px; }
 
 .staffing-compliance-label { font-size: 14px; font-weight: 600; color: #3a4e47; }
 
