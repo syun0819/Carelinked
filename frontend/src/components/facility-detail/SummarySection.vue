@@ -5,11 +5,11 @@
         <div class="summary-value" :class="availabilityClass">
           {{ facility.bedAvailability }}
         </div>
-        <div class="summary-label">BED AVAILABILITY ESTIMATION</div>
+        <div class="summary-label">{{ facility.availabilityCareType ? facility.availabilityCareType + ' availability estimate' : 'Availability estimate' }}</div>
       </div>
       <div class="summary-card">
-        <div class="summary-value">{{ facility.totalBeds ?? 'N/A' }}</div>
-        <div class="summary-label">TOTAL BEDS</div>
+        <div class="summary-value">{{ facility.capacity.value ?? 'N/A' }}</div>
+        <div class="summary-label">{{ facility.capacity.label }}</div>
       </div>
     </div>
 

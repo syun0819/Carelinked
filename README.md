@@ -18,7 +18,7 @@ After the course, I built **My List** so users could save facilities, track cont
 | --- | --- |
 | Vue pages and page URLs | [Pages](frontend/src/views/) and [router](frontend/src/router/index.js) |
 | Search, map, comparison, and facility detail UI | [Search](frontend/src/components/search/), [map](frontend/src/components/map/), [comparison](frontend/src/components/compare/), and [facility details](frontend/src/components/facility-detail/) |
-| Search, map, comparison, and facility detail API logic | [Shared catalogue](shared/catalogue/) |
+| Service records, availability, map demand, and public API routes | [Shared catalogue](shared/catalogue/) and [public API checks](.github/workflows/public-catalogue.yml) |
 | Published facility data, map boundaries, and Star Ratings | [Catalogue data and update instructions](data/) |
 | My List accounts, saved facilities, and database migrations | [Features](case-management/Features/) and [persistence](case-management/Persistence/) |
 | Deployment configuration | [Vercel](frontend/vercel.ts), [Cloudflare Worker](cloudflare-worker/wrangler.toml), [Render](render.yaml), and [local Compose](compose.yaml) |

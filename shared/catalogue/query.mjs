@@ -100,6 +100,8 @@ export function mapFacilities(url, catalogue, pageSize = 20, maxPageSize = 100) 
       care_type: item.care_type,
       residential_places: item.residential_places,
       availability_group: item.availability_group,
+      availability_care_type: item.availability_care_type,
+      restorative_care_places: item.restorative_care_places,
       data_source: item.data_source,
       provider_name: item.provider_name,
       physical_suburb: item.physical_suburb,

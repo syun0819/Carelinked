@@ -5,7 +5,7 @@ import locationsCsv from '../../data/catalogue/location_geo.csv'
 import admissionsCsv from '../../data/catalogue/residential_care_demand_by_service_lga.csv'
 import boundaries from '../../data/catalogue/lga.geojson'
 import { createCatalogueApi } from '../../shared/catalogue/api.mjs'
-import worker from './fallback-api.js'
+import { servePublicApi } from '../../shared/catalogue/public-api.mjs'
 
 const readCsv = text => parse(text, { columns: true, bom: true, skip_empty_lines: true })
 const catalogueApi = createCatalogueApi({
@@ -17,16 +17,14 @@ const catalogueApi = createCatalogueApi({
 })
 
 export default {
-  fetch(request) {
-    if (request.method !== 'GET' || !new URL(request.url).pathname.startsWith('/api/v1/')) {
-      return worker.fetch(request)
-    }
-
-    const response = catalogueApi(request)
-    if (!response) return worker.fetch(request)
-
+  async fetch(request) {
+    const response = await servePublicApi(request, catalogueApi)
     response.headers.set('Access-Control-Allow-Origin', '*')
-    response.headers.set('Cache-Control', 'public, max-age=300')
+    response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    response.headers.set('Access-Control-Allow-Headers', 'Content-Type')
+    if (response.ok && request.method === 'GET') {
+      response.headers.set('Cache-Control', 'public, max-age=300')
+    }
     return response
   },
 }

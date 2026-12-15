@@ -114,7 +114,7 @@
             <path d="M9 15h2"/>
             <path d="M13 15h2"/>
           </svg>
-          <span class="filter-title">Min beds</span>
+          <span class="filter-title">Min residential beds</span>
           <span class="section-toggle-icon" :class="{ open: sectionOpen.minBeds }"></span>
         </button>
         <input
@@ -146,7 +146,7 @@
             <path d="M9 16h2"/>
             <path d="M13 16h2"/>
           </svg>
-          <span class="filter-title">Max beds</span>
+          <span class="filter-title">Max residential beds</span>
           <span class="section-toggle-icon" :class="{ open: sectionOpen.maxBeds }"></span>
         </button>
         <input
@@ -243,7 +243,7 @@ const bedsRangeError = computed(() => {
   const min = toNullableNumber(localMinBeds.value)
   const max = toNullableNumber(localMaxBeds.value)
   if (min !== null && max !== null && min > max) {
-    return 'Min beds cannot be greater than max beds'
+    return 'Min residential beds cannot be greater than max residential beds'
   }
   return ''
 })

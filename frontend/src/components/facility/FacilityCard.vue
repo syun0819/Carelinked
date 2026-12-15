@@ -46,12 +46,12 @@
           <div class="metric-value" :class="availabilityClass">
             {{ availabilityLevel || 'N/A' }}
           </div>
-          <div class="metric-caption">ESTIMATED AVAILABILITY</div>
+          <div class="metric-caption">{{ facility.availabilityCareType ? facility.availabilityCareType + ' estimate' : 'Estimated availability' }}</div>
         </div>
 
         <div class="metric-block">
-          <div class="metric-value beds-value">{{ facility.totalBeds ?? 'N/A' }}</div>
-          <div class="metric-caption">TOTAL BEDS</div>
+          <div class="metric-value beds-value">{{ facility.capacity.value ?? 'N/A' }}</div>
+          <div class="metric-caption">{{ facility.capacity.label }}</div>
         </div>
       </div>
 

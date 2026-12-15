@@ -1,0 +1,202 @@
+.map-section {
+  width: 100%;
+}
+
+.map-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.overlay-notice {
+  margin: 0 0 .75rem;
+  padding: .65rem .85rem;
+  border: 1px solid #d7e2dc;
+  border-radius: .55rem;
+  background: #edf5f0;
+  color: #36594c;
+  text-align: left;
+}
+
+.map-no-results {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #ddd8cf;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 14px;
+  color: #5e706a;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.map-container {
+  width: 100%;
+  height: 430px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #ddd8cf;
+  background: #f5f5f5;
+}
+
+.crime-year-control {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 1100;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #ddd8cf;
+  border-radius: 8px;
+  box-shadow: 0 8px 22px rgba(31, 45, 42, 0.12);
+}
+
+.crime-year-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5e706a;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.crime-year-select {
+  min-width: 78px;
+  height: 28px;
+  border: 1px solid #cfd8d4;
+  border-radius: 5px;
+  background: #fff;
+  color: #253631;
+  font: 600 12px var(--font-sans);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.crime-year-select:disabled {
+  color: #9aa8a4;
+  cursor: not-allowed;
+}
+
+.overlay-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  background: #fff;
+  border: 1px solid #ddd8cf;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  box-sizing: border-box;
+}
+
+.overlay-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.overlay-hint {
+  font-size: 12px;
+  color: #9aa8a4;
+  white-space: nowrap;
+}
+
+.overlay-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5e706a;
+  margin-right: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.overlay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px solid #ddd8cf;
+  background: transparent;
+  color: #2D6A5F;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: var(--font-sans);
+  white-space: nowrap;
+}
+
+.overlay-btn svg {
+  flex: 0 0 auto;
+}
+
+.overlay-btn:disabled {
+  color: #b0bab7;
+  cursor: not-allowed;
+  background: transparent;
+}
+
+.overlay-btn.active {
+  background: #557067;
+  color: white;
+  border-color: #557067;
+}
+
+.overlay-btn:not(:disabled):not(.active):hover {
+  background: #f0edea;
+}
+
+.map-state {
+  height: 430px;
+  border-radius: 14px;
+  border: 1px solid #ddd8cf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #6b736f;
+  font-size: 15px;
+}
+
+.error {
+  color: #d64545;
+}
+
+@media (max-width: 640px) {
+  .overlay-bar {
+    align-items: stretch;
+    padding: 10px;
+  }
+
+  .overlay-bar-left {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .overlay-label {
+    grid-column: 1 / -1;
+    margin-right: 0;
+    letter-spacing: 0;
+  }
+
+  .overlay-btn {
+    justify-content: center;
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 8px;
+  }
+
+  .overlay-hint {
+    display: none;
+  }
+}

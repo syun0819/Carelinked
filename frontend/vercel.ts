@@ -22,12 +22,8 @@ export const config = {
       ...caseRewrites,
       { "source": "/data/lga.geojson", "destination": "/api/catalogue?catalogueRoute=heatmap/lga-boundaries" },
       {
-        "source": "/api/v1/:group(facilities|search|heatmap)/:path*",
-        "destination": "/api/catalogue?catalogueRoute=:group/:path*"
-      },
-      {
-        "source": "/api/v1/(.*)",
-        "destination": "https://carelinked-api.carelinked-yujie.workers.dev/api/v1/$1"
+        "source": "/api/v1/:path*",
+        "destination": "/api/catalogue?catalogueRoute=:path*"
       },
       { "source": "/(.*)", "destination": "/index.html" }
     ],

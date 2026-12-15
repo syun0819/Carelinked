@@ -1,5 +1,5 @@
--- Run this script from legacy/clustering/data_processing using:
--- psql "host=$DB_HOST port=$DB_PORT dbname=$DB_NAME user=$DB_USER sslmode=$DB_SSLMODE" -f export_tables.sql
+-- Run this script from legacy/clustering/scripts using:
+-- psql "host=$DB_HOST port=$DB_PORT dbname=$DB_NAME user=$DB_USER sslmode=$DB_SSLMODE" -f export_source_tables.sql
 --
 -- Export every ML input table into ../data/raw so the downstream Python jobs
 -- read a complete, consistent dataset from a single directory.

@@ -1,16 +1,13 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import pandas as pd
 
 
-BASE_DIR = Path(__file__).resolve().parents[1]
-RAW_DIR = BASE_DIR / "data" / "raw"
-MODEL_SELECTION_DIR = BASE_DIR / "kmean" / "model_output" / "model_selection"
-INSPECT_DIR = BASE_DIR / "kmean" / "model_output" / "inspect"
-MANUAL_LABEL_DIR = BASE_DIR / "kmean" / "cluster_output" / "manual_labels"
-FINAL_OUTPUT_DIR = BASE_DIR / "kmean" / "cluster_output" / "final"
+from source_tables import CLUSTERING_DIR, source_table
+MODEL_SELECTION_DIR = CLUSTERING_DIR / "kmean" / "model_output" / "model_selection"
+INSPECT_DIR = CLUSTERING_DIR / "kmean" / "model_output" / "inspect"
+MANUAL_LABEL_DIR = CLUSTERING_DIR / "kmean" / "cluster_output" / "manual_labels"
+FINAL_OUTPUT_DIR = CLUSTERING_DIR / "kmean" / "cluster_output" / "final"
 
 
 def load_labeled_stream(stream_name: str, selected_k: int) -> pd.DataFrame:
@@ -67,7 +64,7 @@ def main() -> None:
 
     best_k_df = pd.read_csv(MODEL_SELECTION_DIR / "kmeans_best_k_by_stream.csv")
 
-    final_df = pd.read_csv(RAW_DIR / "aged_care_services.csv", usecols=["id"]).rename(
+    final_df = pd.read_csv(source_table("aged_care_services.csv"), usecols=["id"]).rename(
         columns={"id": "facility_id"}
     )
     for row in best_k_df.itertuples(index=False):
