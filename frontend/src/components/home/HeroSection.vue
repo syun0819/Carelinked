@@ -16,9 +16,7 @@
             <button class="primary-btn" @click="goToFindBed">
               Find care
             </button>
-            <button class="secondary-btn" @click="goToWaitEstimator">
-              See wait time benchmarks
-            </button>
+            <RouterLink class="secondary-btn" :to="compareDestination">Compare</RouterLink>
           </div>
           <p class="care-tags-label">Or browse by Care Type</p>
         </div>
@@ -51,10 +49,17 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import heroImage from '../../assets/hero-aged-care.jpg'
+import { useCompareStore } from '../../stores/compareStore'
 
 const router = useRouter()
+const compareStore = useCompareStore()
+const compareDestination = computed(() => ({
+  path: '/compare',
+  query: { mode: compareStore.isInitialSelectionFull ? 'results' : 'select' },
+}))
 
 const careOptions = [
   { value: 'Residential', label: 'Residential homes' },
@@ -69,10 +74,6 @@ const careOptions = [
 
 function goToFindBed() {
   router.push('/find-bed')
-}
-
-function goToWaitEstimator() {
-  router.push('/wait-estimator')
 }
 
 function goToFindBedWithType(careType) {
@@ -165,6 +166,9 @@ function goToFindBedWithType(careType) {
 }
 
 .secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   background: #ffffff;
   color: #305447;
   border: 1.5px solid #b9c8be;

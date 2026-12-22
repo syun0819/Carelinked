@@ -6,6 +6,8 @@
           {{ facility.bedAvailability }}
         </div>
         <div class="summary-label">{{ facility.availabilityCareType ? facility.availabilityCareType + ' availability estimate' : 'Availability estimate' }}</div>
+        <div v-if="facility.availabilityRecordedOn" class="summary-note">Recorded {{ facility.availabilityRecordedOn }}</div>
+        <div class="summary-note">Confirm current vacancies with the provider.</div>
       </div>
       <div class="summary-card">
         <div class="summary-value">{{ facility.capacity.value ?? 'N/A' }}</div>
@@ -149,6 +151,13 @@ const formattedFunding = computed(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+
+.summary-note {
+  margin-top: 4px;
+  color: #4f655d;
+  font-size: .8rem;
+  line-height: 1.35;
 }
 
 .summary-value {

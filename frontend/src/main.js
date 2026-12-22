@@ -1,3 +1,4 @@
+import './services/accountLink'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import './style.css'

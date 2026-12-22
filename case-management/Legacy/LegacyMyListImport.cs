@@ -20,7 +20,10 @@ internal static class LegacyMyListImport
         await using var sourceTransaction = connection.BeginTransaction(deferred: true);
         await source.Database.UseTransactionAsync(sourceTransaction);
 
-        var accounts = await source.Accounts.AsNoTracking().ToListAsync();
+        var accounts = await source.Accounts.Select(account => new ListAccount
+        {
+            Id = account.Id, Email = account.Email, EmailKey = account.EmailKey, PasswordHash = account.PasswordHash
+        }).ToListAsync();
         var facilities = await source.SavedFacilities.AsNoTracking().ToListAsync();
         var contacts = await source.SavedContacts.AsNoTracking().ToListAsync();
 

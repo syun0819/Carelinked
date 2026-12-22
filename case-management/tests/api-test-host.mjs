@@ -10,6 +10,7 @@ export async function startApi(configuration) {
       ...process.env,
       CaseManagement__Mode: undefined,
       CaseManagement__ListenUrl: 'http://127.0.0.1:0',
+      AccountSecurity__CheckBreachedPasswords: 'false',
       Logging__LogLevel__Microsoft_EntityFrameworkCore: 'Warning',
       ...configuration,
     },

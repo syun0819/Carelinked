@@ -38,7 +38,9 @@ export function formatCapacity({ value, label }) {
 
 export function sectionSummary(sectionKey, facility) {
   if (sectionKey === 'overview') {
-    return `${formatCapacity(facility.capacity)} · ${facility.bedAvailability || 'Availability unknown'}`
+    const availability = facility.bedAvailability && facility.bedAvailability !== 'Unknown'
+      ? `Estimate: ${facility.bedAvailability}` : 'Availability unknown'
+    return `${formatCapacity(facility.capacity)} · ${availability}`
   }
 
   if (sectionKey === 'qualityRatings') {

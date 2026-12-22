@@ -36,6 +36,13 @@ internal static class LocalSchema
             CREATE INDEX IF NOT EXISTS "IX_SavedContacts_SavedFacilityId_OccurredAt"
                 ON "SavedContacts" ("SavedFacilityId", "OccurredAt");
             """);
+        var accountColumns = await db.Database.SqlQueryRaw<string>(
+            "SELECT name AS Value FROM pragma_table_info('Accounts')").ToListAsync();
+        if (!accountColumns.Contains("EmailVerified"))
+            await db.Database.ExecuteSqlRawAsync("""ALTER TABLE "Accounts" ADD COLUMN "EmailVerified" INTEGER NOT NULL DEFAULT 0""");
+        if (!accountColumns.Contains("SessionVersion"))
+            await db.Database.ExecuteSqlRawAsync("""ALTER TABLE "Accounts" ADD COLUMN "SessionVersion" INTEGER NOT NULL DEFAULT 0""");
+
         var facilityColumns = await db.Database.SqlQueryRaw<string>(
             "SELECT name AS Value FROM pragma_table_info('SavedFacilities')").ToListAsync();
         if (!facilityColumns.Contains("FollowUpOn"))

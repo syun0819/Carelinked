@@ -17,7 +17,7 @@
           Map Search
         </router-link>
         <router-link to="/wait-estimator" class="nav-item" active-class="active">
-          Wait Estimator
+          Wait Time Benchmarks
         </router-link>
         <router-link :to="compareDestination" class="nav-item nav-compare" active-class="active">
           Compare
@@ -53,6 +53,7 @@
           <template v-else-if="listAccount.account">
             <p class="account-email">{{ listAccount.account.email }}</p>
             <router-link class="account-item" :to="{ name: 'MyList' }" @click="closeAccount()">My List</router-link>
+            <router-link class="account-item" :to="{ name: 'ListAccount' }" @click="closeAccount()">Account settings</router-link>
             <button class="account-item account-sign-out" type="button" :disabled="signingOut" @click="signOut">
               {{ signingOut ? 'Signing out…' : 'Sign out' }}
             </button>
@@ -72,7 +73,7 @@
       <nav class="drawer-nav" aria-label="Mobile navigation">
         <router-link to="/find-bed" class="drawer-item" :class="{ active: isListSearchActive }" @click="menuOpen = false">Find Care</router-link>
         <router-link :to="{ path: '/find-bed', query: { view: 'map' } }" class="drawer-item" :class="{ active: isMapSearchActive }" @click="menuOpen = false">Map Search</router-link>
-        <router-link to="/wait-estimator" class="drawer-item" @click="menuOpen = false">Wait Estimator</router-link>
+        <router-link to="/wait-estimator" class="drawer-item" @click="menuOpen = false">Wait Time Benchmarks</router-link>
         <router-link :to="compareDestination" class="drawer-item" @click="menuOpen = false">
           Compare
           <span v-if="compareStore.count > 0" class="compare-badge">{{ compareStore.count }}</span>
@@ -471,6 +472,16 @@ const logo = import.meta.env.BASE_URL + 'CareLinkLogo.png'
 
 .drawer-overlay.open {
   display: block;
+}
+
+@media (min-width: 961px) and (max-width: 1150px) {
+  .header {
+    padding-inline: 28px;
+  }
+
+  .nav {
+    gap: 20px;
+  }
 }
 
 /* Mobile breakpoint */

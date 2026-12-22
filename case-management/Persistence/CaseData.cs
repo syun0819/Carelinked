@@ -94,6 +94,8 @@ public sealed class ListAccount
     public string Email { get; init; } = "";
     public string EmailKey { get; init; } = "";
     public string PasswordHash { get; set; } = "";
+    public bool EmailVerified { get; set; }
+    public long SessionVersion { get; set; }
 }
 
 public sealed class SavedFacility
