@@ -1,11 +1,23 @@
+const availabilityDateFormat = new Intl.DateTimeFormat('en-AU', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+})
+
+function formatAvailabilityRecordedOn(item) {
+  const recordedOn = item.availability_recorded_on
+  if (typeof recordedOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(recordedOn)) return ''
+  const date = new Date(recordedOn)
+  return isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== recordedOn
+    ? '' : availabilityDateFormat.format(date)
+}
+
 function mapServiceCapacity(item) {
   if (item.care_type === 'Short-Term Restorative Care (STRC)') {
-    return { value: item.restorative_care_places ?? null, label: 'Restorative places' }
+    return { value: item.restorative_care_places ?? null, label: 'Total restorative places' }
   }
   if (item.care_type === 'Residential' || item.residential_places > 0) {
-    return { value: item.residential_places ?? null, label: 'Residential beds' }
+    return { value: item.residential_places ?? null, label: 'Total residential beds' }
   }
-  return { value: null, label: 'Service capacity' }
+  return { value: null, label: 'Total service capacity' }
 }
 
 export function mapFacilityCard(item) {
@@ -22,6 +34,7 @@ export function mapFacilityCard(item) {
     capacity: mapServiceCapacity(item),
     bedAvailability: item.availability_group || 'Unknown',
     availabilityCareType: item.availability_care_type ?? null,
+    availabilityRecordedOn: formatAvailabilityRecordedOn(item),
     distance: item.distance_km ?? null,
     matchScore: item.match_score ?? null,
     matchCategory: item.match_category ?? null,
@@ -45,6 +58,7 @@ export function mapFacilityDetail(item) {
     capacity: mapServiceCapacity(item),
     bedAvailability: item.availability_group || 'Unknown',
     availabilityCareType: item.availability_care_type ?? null,
+    availabilityRecordedOn: formatAvailabilityRecordedOn(item),
     latitude: item.latitude ?? null,
     longitude: item.longitude ?? null,
     organisationType: item.organisation_type || '',
@@ -98,6 +112,7 @@ export function mapFacilityMarker(item) {
     postcode: item.physical_post_code || '',
     availability: item.availability_group || '',
     availabilityCareType: item.availability_care_type ?? null,
+    availabilityRecordedOn: formatAvailabilityRecordedOn(item),
     dataSource: item.data_source || ''
   }
 }

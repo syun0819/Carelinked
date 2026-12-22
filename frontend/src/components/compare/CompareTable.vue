@@ -5,6 +5,7 @@
       <div class="compare-header-left">
         <h1 class="compare-title">Compare facilities</h1>
         <p class="compare-subtitle">Side-by-side view of quality, staffing, compliance and more.</p>
+        <p class="compare-subtitle">Confirm current vacancies directly with each provider.</p>
       </div>
       <div class="compare-header-actions">
         <button class="action-btn-outline" @click="$emit('go-back')">
@@ -132,7 +133,7 @@
         <tr v-if="isSectionOpen('overview')" class="compare-row">
           <td class="label-cell">
             <span class="label-with-help">
-              <span>Service capacity</span>
+              <span>Total service capacity</span>
               <button class="info-dot" type="button" :aria-label="fieldInfo.capacity">
                 i
                 <span class="info-tooltip" role="tooltip">{{ fieldInfo.capacity }}</span>
@@ -148,7 +149,7 @@
         <tr v-if="isSectionOpen('overview')" class="compare-row">
           <td class="label-cell">
             <span class="label-with-help">
-              <span>Availability</span>
+              <span>Estimated availability</span>
               <button class="info-dot" type="button" :aria-label="fieldInfo.availability">
                 i
                 <span class="info-tooltip" role="tooltip">{{ fieldInfo.availability }}</span>
@@ -158,6 +159,7 @@
           <td v-for="f in facilities" :key="f.id" class="data-cell">
             <span class="value-text" :class="availabilityClass(f.bedAvailability)">{{ f.bedAvailability || 'Unknown' }}</span>
             <div v-if="f.availabilityCareType">{{ f.availabilityCareType }}</div>
+            <div v-if="f.availabilityRecordedOn">Recorded {{ f.availabilityRecordedOn }}</div>
           </td>
         </tr>
 

@@ -27,6 +27,24 @@ if (myListEnabled) {
     path: '/my-list/sign-in',
     name: 'ListSignIn',
     component: () => import('../views/ListSignInPage.vue'),
+  }, {
+    path: '/my-list/account',
+    name: 'ListAccount',
+    component: () => import('../views/ListAccountPage.vue'),
+    meta: { requiresListAccount: true },
+  }, {
+    path: '/my-list/forgot-password',
+    name: 'ListForgotPassword',
+    component: () => import('../views/ListAccountPage.vue'),
+  }, {
+    path: '/my-list/reset-password',
+    name: 'ListResetPassword',
+    component: () => import('../views/ListAccountPage.vue'),
+  }, {
+    path: '/my-list/verify-email',
+    name: 'ListVerifyEmail',
+    component: () => import('../views/ListAccountPage.vue'),
+    meta: { requiresListAccount: true },
   })
 }
 
@@ -78,8 +96,10 @@ const router = createRouter({
 
 router.beforeEach(async to => {
   if (!to.meta.requiresListAccount) return
+  const listAccount = useListAccountStore()
+  if (listAccount.consumeConfirmedNavigation()) return
   try {
-    if (!await useListAccountStore().refresh()) {
+    if (!await listAccount.refresh()) {
       return { name: 'ListSignIn', query: { redirect: to.fullPath } }
     }
   } catch (error) {

@@ -17,6 +17,9 @@ export function availabilityForService(service, labels) {
   return {
     availability_group: hasEstimate ? group : 'Unknown',
     availability_care_type: hasEstimate ? careType : null,
+    availability_recorded_on: hasEstimate
+      ? labels?.created_at?.match(/^(\d{4}-\d{2}-\d{2})(?:[ T]|$)/)?.[1] ?? null
+      : null,
     data_source: hasEstimate ? `CareLinked ${careType.toLowerCase()} availability estimate` : 'CareLinked facility dataset',
   }
 }

@@ -355,7 +355,7 @@ const availabilityClass = computed(() => {
 
 .metrics-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: auto;
   padding: 0;
   border-top: 1px solid #ece7dd;
@@ -394,7 +394,6 @@ const availabilityClass = computed(() => {
 .metric-block.availability .metric-value {
   max-width: 100%;
   font-size: 16px;
-  white-space: nowrap;
 }
 
 .beds-value {

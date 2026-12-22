@@ -1,8 +1,10 @@
+using System.Net;
+using System.Net.Http.Headers;
 using Carelinked.Cases;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 var importing = args.FirstOrDefault() == "import-sqlite";
@@ -44,6 +46,33 @@ else
     builder.Services.AddSingleton(_ => new FacilityCatalog(Path.Combine(AppContext.BaseDirectory, "Catalog")));
 }
 builder.Services.AddSingleton<IPasswordHasher<ListAccount>, PasswordHasher<ListAccount>>();
+builder.Services.AddSingleton<LoginAttempts>();
+builder.Services.AddSingleton<AccountLinks>();
+builder.Services.AddSingleton<AccountPasswords>();
+builder.Services.AddSingleton<AccountMail>();
+builder.Services.AddHostedService(services => services.GetRequiredService<AccountMail>());
+builder.Services.AddHttpClient("account-mail", client => client.Timeout = TimeSpan.FromSeconds(10)).RemoveAllLoggers();
+builder.Services.AddHttpClient("password-screening", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+    client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Carelinked", "1.0"));
+}).RemoveAllLoggers();
+var proxySettings = builder.Configuration.GetSection("AccountSecurity:Forwarding");
+var trustedProxies = proxySettings.GetSection("KnownProxies").Get<string[]>() ?? [];
+var trustedNetworks = proxySettings.GetSection("KnownNetworks").Get<string[]>() ?? [];
+var useForwarding = trustedProxies.Length + trustedNetworks.Length > 0;
+if (useForwarding)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+        options.ForwardLimit = Math.Max(1, proxySettings.GetValue("Limit", 1));
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        foreach (var proxy in trustedProxies) options.KnownProxies.Add(IPAddress.Parse(proxy));
+        foreach (var network in trustedNetworks) options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+    });
+}
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.Cookie.Name = "Carelinked.MyList";
@@ -53,6 +82,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.Cookie.SecurePolicy = online && !builder.Environment.IsDevelopment()
         ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.Events.OnValidatePrincipal = ListAccounts.ValidateSession;
     options.Events.OnRedirectToLogin = context =>
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -60,15 +90,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     };
 });
 builder.Services.AddAuthorization();
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddFixedWindowLimiter("account", limiter =>
-    {
-        limiter.PermitLimit = online ? 60 : 15;
-        limiter.Window = TimeSpan.FromMinutes(1);
-    });
-});
+builder.Services.AddRateLimiter(AccountRateLimits.Configure);
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
@@ -80,6 +102,7 @@ if (importing)
     return;
 }
 
+if (useForwarding) app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.Use(async (context, next) =>
 {

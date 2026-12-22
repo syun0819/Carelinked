@@ -34,6 +34,7 @@ test('short-term restorative care uses restorative availability across search, d
     && byId.get(row.id)?.restorative_care_label_name !== byId.get(row.id)?.residential_label_name)
   const { id } = service
   const expected = byId.get(id).restorative_care_label_name
+  const expectedDate = byId.get(id).created_at.slice(0, 10)
   const query = new URLSearchParams({ care_type: service.care_type, keyword: service.service_name })
   const endpoints = [`/api/v1/facilities/search?${query}&limit=100`, `/api/v1/facilities/map?${query}`, `/api/v1/facilities/${id}`]
   for (const endpoint of endpoints) {
@@ -42,6 +43,7 @@ test('short-term restorative care uses restorative availability across search, d
     assert.ok(data, endpoint)
     assert.equal(data.availability_care_type, 'Short-term restorative care', endpoint)
     assert.equal(data.availability_group, expected, endpoint)
+    assert.equal(data.availability_recorded_on, expectedDate, endpoint)
   }
 })
 

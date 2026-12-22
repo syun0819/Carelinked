@@ -14,7 +14,7 @@
         <div class="footer-links">
           <h4>Quick Links</h4>
           <router-link to="/find-bed">Find Care</router-link>
-          <router-link to="/wait-estimator">Wait Estimator</router-link>
+          <router-link to="/wait-estimator">Wait Time Benchmarks</router-link>
           <router-link :to="{ path: '/', hash: '#how-it-works' }">How It Works</router-link>
           <a href="https://www.myagedcare.gov.au/">My Aged Care</a>
         </div>

@@ -36,7 +36,7 @@ jobs:
       - run: dotnet build case-management/Carelinked.Cases.csproj
       - name: Create separate database for the import test
         run: docker exec '${{ job.services.postgres.id }}' createdb -U carelinked carelinked_import_test
-      - run: node --test case-management/tests/online-workflow.test.mjs case-management/tests/legacy-import.test.mjs
+      - run: node --test case-management/tests/online-workflow.test.mjs case-management/tests/legacy-import.test.mjs case-management/tests/account-security.test.mjs
         env:
           CARELINKED_TEST_POSTGRES: Host=127.0.0.1;Port=${{ job.services.postgres.ports[5432] }};Database=carelinked_test;Username=carelinked;Password=carelinked-test
           CARELINKED_IMPORT_TEST_POSTGRES: Host=127.0.0.1;Port=${{ job.services.postgres.ports[5432] }};Database=carelinked_import_test;Username=carelinked;Password=carelinked-test

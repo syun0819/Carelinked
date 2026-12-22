@@ -4,7 +4,7 @@ import { ref, computed } from 'vue'
 export const useCompareStore = defineStore('compare', () => {
   const maxItems = 3
   const initialSelectionLimit = 2
-  const items = ref(JSON.parse(localStorage.getItem('compareItems') || '[]'))
+  const items = ref(readSavedItems())
 
   const count = computed(() => items.value.length)
   const isFull = computed(() => items.value.length >= maxItems)
@@ -37,7 +37,30 @@ export const useCompareStore = defineStore('compare', () => {
   }
 
   function persist() {
-    localStorage.setItem('compareItems', JSON.stringify(items.value))
+    try {
+      localStorage.setItem('compareItems', JSON.stringify(items.value))
+    } catch {
+      // The comparison still works in memory if storage is unavailable.
+    }
+  }
+
+  function readSavedItems() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('compareItems') || '[]')
+      if (!Array.isArray(saved)) return []
+
+      const valid = new Map()
+      for (const item of saved) {
+        const id = item?.id
+        const validId = (typeof id === 'string' && id.trim().length > 0) || Number.isSafeInteger(id)
+        if (!validId || typeof item.name !== 'string' || !item.name.trim() || valid.has(id)) continue
+        valid.set(id, { id, name: item.name })
+        if (valid.size === maxItems) break
+      }
+      return [...valid.values()]
+    } catch {
+      return []
+    }
   }
 
   return {

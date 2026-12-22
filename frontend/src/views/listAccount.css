@@ -1,0 +1,297 @@
+.sign-in-page {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  padding: 6rem 1.5rem 2.5rem;
+  background: radial-gradient(ellipse at 85% 0%, #e8eee4, transparent 60%), #f7f4ee;
+  color: #263c33;
+  text-align: left;
+}
+
+.sign-in-layout {
+  width: min(100%, 58rem);
+  margin-inline: auto;
+}
+
+.sign-in-back {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .6rem;
+  color: #315c4b;
+  font-size: .85rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.sign-in-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 28rem;
+  overflow: hidden;
+  border: 1px solid #dbe3da;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 18px 48px #253e2e16;
+}
+
+.sign-in-panel {
+  align-self: center;
+  min-width: 0;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+}
+
+.sign-in-panel h1 {
+  margin: 0 0 1.75rem;
+  font-size: clamp(1.85rem, 3.6vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
+
+.sign-in-form {
+  display: grid;
+  gap: 1.05rem;
+}
+
+.sign-in-field {
+  display: grid;
+  gap: .35rem;
+}
+
+.sign-in-field label {
+  font-size: .875rem;
+  font-weight: 800;
+}
+
+.sign-in-field input {
+  width: 100%;
+  min-height: 2.9rem;
+  border: 1px solid #899d92;
+  border-radius: .6rem;
+  padding: .6rem .85rem;
+  background: #fafbf9;
+  color: #22332e;
+  font-size: max(16px, .9rem);
+}
+
+.sign-in-field input::placeholder {
+  color: #62766c;
+}
+
+.sign-in-field input:focus {
+  border-color: #2a644e;
+  outline: 2px solid #2a644e;
+  outline-offset: -1px;
+}
+
+.sign-in-password {
+  position: relative;
+}
+
+.sign-in-password input {
+  padding-inline-end: 4.5rem;
+}
+
+.sign-in-toggle,
+.sign-in-switch button {
+  border: 0;
+  border-radius: .3rem;
+  background: transparent;
+  color: #245943;
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 800;
+}
+
+.sign-in-toggle {
+  position: absolute;
+  inset-block: .2rem;
+  inset-inline-end: .25rem;
+  min-width: 3.75rem;
+  padding: 0 .55rem;
+}
+
+.sign-in-toggle:hover {
+  background: #eaf1eb;
+}
+
+.sign-in-hint,
+.sign-in-error {
+  margin: 0;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+.sign-in-hint {
+  color: #50665a;
+}
+
+.sign-in-error {
+  padding: .65rem .8rem;
+  border-radius: .55rem;
+  background: #faece9;
+  color: #812e2a;
+  overflow-wrap: anywhere;
+}
+
+.sign-in-panel > .sign-in-error {
+  margin-bottom: 1rem;
+}
+
+.sign-in-submit {
+  min-height: 2.9rem;
+  margin-top: .2rem;
+  padding: .55rem .9rem;
+  border: 0;
+  border-radius: .6rem;
+  background: #245943;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.sign-in-submit:hover:enabled {
+  background: #173f31;
+}
+
+.sign-in-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 .35rem;
+  border-top: 1px solid #dde5dc;
+  margin-top: 1.25rem;
+  padding-top: .85rem;
+  color: #50665a;
+  font-size: .85rem;
+}
+
+.sign-in-switch button {
+  min-height: 2rem;
+  padding: .15rem .2rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.sign-in-back:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.sign-in-card button:focus-visible,
+.sign-in-back:focus-visible {
+  outline: 2px solid #2a644e;
+  outline-offset: 3px;
+}
+
+.sign-in-card button:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+.account-settings-layout {
+  max-width: 36rem;
+}
+
+.account-settings-card {
+  display: block;
+  min-height: 0;
+}
+
+.account-settings-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.account-email-settings {
+  display: grid;
+  gap: .55rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.3rem;
+  border-bottom: 1px solid #dde5dc;
+}
+
+.account-address {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-feedback {
+  margin-bottom: 1.2rem;
+}
+
+.sign-in-secondary {
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: .5rem .75rem;
+  border: 1px solid #a6bcb1;
+  border-radius: .6rem;
+  background: #fff;
+  color: #245943;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.sign-in-intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  background:
+    linear-gradient(180deg, #142e2500 32%, #142e25ba 70%, #142e25 100%),
+    #244b3b url('../assets/hero-aged-care.jpg') center 47% / cover no-repeat;
+  color: #f5faf6;
+}
+
+.sign-in-intro h2 {
+  max-width: 12ch;
+  margin: 0 0 .65rem;
+  color: inherit;
+  font-size: clamp(1.65rem, 3.4vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.035em;
+}
+
+.sign-in-intro p {
+  max-width: 30ch;
+  line-height: 1.45;
+}
+
+@media (max-width: 700px) {
+  .sign-in-page {
+    align-items: start;
+    padding: 5.5rem 1rem 2rem;
+  }
+
+  .sign-in-layout {
+    max-width: 29rem;
+  }
+
+  .sign-in-card {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .sign-in-intro {
+    padding: 1.25rem 1.5rem;
+    background: #e7efe7;
+    color: #263c33;
+  }
+
+  .sign-in-intro h2 {
+    max-width: none;
+    margin-bottom: .3rem;
+    font-size: 1.1rem;
+    letter-spacing: 0;
+  }
+
+  .sign-in-intro p {
+    max-width: none;
+    font-size: .875rem;
+  }
+}

@@ -324,8 +324,10 @@ function buildLeafletMarkers(facilities) {
         <div class="popup-line">${escapeHtml(item.careType)}</div>
         <div class="popup-line">${escapeHtml(item.capacity.label)}: ${item.capacity.value ?? 'N/A'}</div>
         <div class="popup-line">
-          ${item.availability ? `Availability estimate${item.availabilityCareType ? ' (' + escapeHtml(item.availabilityCareType) + ')' : ''}: ${escapeHtml(item.availability)}` : 'Availability: Unknown'}
+          ${item.availability && item.availability !== 'Unknown' ? `Availability estimate${item.availabilityCareType ? ' (' + escapeHtml(item.availabilityCareType) + ')' : ''}: ${escapeHtml(item.availability)}` : 'Availability: Unknown'}
         </div>
+        ${item.availabilityRecordedOn ? `<div class="popup-line">Recorded ${escapeHtml(item.availabilityRecordedOn)}</div>` : ''}
+        <div class="popup-line">Confirm current vacancies with the provider.</div>
         <div class="popup-actions">
           <a class="popup-detail-btn" href="/facility/${encodeURIComponent(item.id)}">SHOW DETAIL</a>
         </div>

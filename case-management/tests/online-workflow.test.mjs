@@ -75,6 +75,15 @@ test('online My List persists across sessions, owners and API restarts', { skip:
       method: 'PATCH', body: { status: 'replied', version: persisted.body[0].version, followUpOn: null }, cookie: deviceTwo,
     })
     assert.equal((await request(listPath, 200, { cookie: deviceOne })).body[0].followUpOn, null)
+
+    const replacement = 'cloud-updated-test-password'
+    await request('/case-api/account/change-password', 204, {
+      method: 'POST', cookie: deviceOne, body: { currentPassword: first.password, newPassword: replacement },
+    })
+    await request('/case-api/account/session', 401, { cookie: deviceTwo })
+    await signIn('login', first, 401)
+    const updatedSession = await signIn('login', { ...first, password: replacement })
+    await request(listPath, 200, { cookie: updatedSession })
   } finally {
     await server.stop()
   }
